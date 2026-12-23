@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
 
 const source = 'https://sswl.mgjeon.com/realtime/flame';
-const limit = 6 * 1024 * 1024;
+const limit = 8 * 1024 * 1024;
 const check = (ok, message) => { if (!ok) throw new Error(message); };
 
 function unescapeText(value) {
@@ -22,7 +22,7 @@ function unescapeText(value) {
 
 // Only read an inert, server-rendered main panel. Never execute source code
 // or interpret hydration data, embedded chart attributes, or image URLs.
-function renderedElements(html) {
+export function renderedElements(html) {
   check(typeof html === 'string' && Buffer.byteLength(html) <= limit,'Invalid page size');
   const publicHTML = html
     .replace(/<(script|style|svg|template|noscript)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'')
@@ -91,7 +91,7 @@ function highest(values) {
 }
 
 function regionMaxima(nodes) {
-  const regions = new Set(), m = [], c = [];
+  const regions = new Set(), m = [], c = [], byRegion = {};
   const missing = {max_m_plus:null, max_c_plus:null};
   for (const li of nodes.filter(n => n.tag==='li' && 'data-harp' in n.attrs)) {
     const id = li.attrs['data-harp'];
@@ -102,8 +102,9 @@ function regionMaxima(nodes) {
     if (major && minor && parseInt(major,10) > (minor==='<1%' ? 0 : parseInt(minor,10))) return missing;
     m.push(major);
     c.push(minor);
+    byRegion[id] = major;
   }
-  return {max_m_plus:highest(m), max_c_plus:highest(c)};
+  return {max_m_plus:highest(m), max_c_plus:highest(c),m_by_harp:byRegion};
 }
 
 export function extractForecast(html, now = new Date()) {
@@ -139,9 +140,10 @@ export function extractForecast(html, now = new Date()) {
     max_class:strength, horizon_hours:24, ...regionMaxima(scoped)};
 }
 
-export async function fetchForecast() {
-  const response = await fetch(source, {
-    redirect:'error', credentials:'omit', signal:AbortSignal.timeout(20000),
+export async function fetchPanel(url) {
+  check(/^https:\/\/sswl\.mgjeon\.com\/realtime\/(?:flame|flate|iff|flimb|aespa|aieflux)$/.test(url),'Unexpected model URL');
+  const response = await fetch(url, {
+    redirect:'error', credentials:'omit', signal:AbortSignal.timeout(15000),
     headers:{accept:'text/html'}
   });
   check(response.status===200 && /^text\/html(?:;|$)/i.test(response.headers.get('content-type') || ''),
@@ -153,7 +155,11 @@ export async function fetchForecast() {
     check(total<=limit,'Oversized forecast page');
     chunks.push(chunk);
   }
-  return extractForecast(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));
+  return new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks));
+}
+
+export async function fetchForecast() {
+  return extractForecast(await fetchPanel(source));
 }
 
 async function main(args) {

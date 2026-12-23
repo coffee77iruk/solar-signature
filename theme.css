@@ -192,6 +192,17 @@ body:has(dialog[open]){overflow:hidden}
 
 
 :root{--aqua:#8de4d5}
+.modelPanel{border:1px solid #8de4d533;border-radius:15px;padding:16px;margin:18px 0;background:#8de4d506}
+.forecastLabel{color:var(--aqua);font-size:.83rem;letter-spacing:.015em}
+#content .modelPanel h3{color:var(--ink);margin:18px 0 4px}
+#content .forecastLabel+h3{margin-top:4px}
+.modelLine{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.modelLine strong{font:600 .88rem var(--mono);color:var(--aqua);margin-right:8px}
+.modelLine span{font-size:.83rem;line-height:1.5;display:inline-block;color:#d7dce5}
+.modelLine b{font-size:.91rem;font-weight:550;font-variant-numeric:tabular-nums}
+.modelLine small{grid-column:1/-1;color:#adb6c6;font-size:.76rem;line-height:1.5}
+#content .modelPanel p{color:#bdc6d4;font-size:.83rem;line-height:1.6;margin:10px 0 0}
+@media(max-width:400px){.modelPanel{padding:12px}.modelLine span{display:block}.modelLine b{font-size:.85rem}}
 .eventStrip{width:100%;display:grid;grid-template-columns:1fr 1fr auto;align-items:center;gap:18px;margin-top:15px;padding-top:16px;border-top:1px solid var(--line);text-align:left}
 .eventStrip .signal{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
 .signal>span{display:flex;align-items:center;color:#c7c8d1;gap:7px;font-size:.92rem}

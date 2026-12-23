@@ -6,6 +6,9 @@ import {promisify} from 'node:util';
 import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
 import {setTimeout as delay} from 'node:timers/promises';
+import {fetchForecast} from './flame.mjs';
+import {collectFlareModels} from './flare-models.mjs';
+import {collectSpaceModels} from './space-models.mjs';
 const run=promisify(execFile);
 const root='site';
 const base='https://coffee77iruk.github.io/solar-signature/';
@@ -34,14 +37,19 @@ async function previous(name,max){
  }
 }
 async function forecast(){
- try{
-  const {stdout}=await run(process.execPath,['flame.mjs','--output',resolve(root,'forecast.json')],{timeout:25000});
-  console.log(stdout.trim());
- }catch{
-  console.warn('Optional forecast unavailable.');
-  await writeFile(root+'/forecast.json','null\n');
- }
- return json(root+'/forecast.json');
+ // Keep each forecast separate. A missing panel must never masquerade as 0%.
+ const [first,solar,space]=await Promise.allSettled([
+  fetchForecast(),collectFlareModels(),collectSpaceModels()
+ ]);
+ const f=first.value;
+ const flame=f&&Date.now()-Date.parse(f.input_at)<6*3600000&&f.max_c_plus&&f.max_m_plus?f:null;
+ const models={flate:null,iff:null,flimb:null,aespa:null,aieflux:null,...solar.value,...space.value};
+ const available=Object.keys({flame,...models}).filter(k=>k==='flame'?flame:models[k]);
+ // Keep FLAME's original top-level fields usable by already-open v3 tabs.
+ const panel=available.length?{version:2,collected_at:new Date().toISOString(),...flame,models}:null;
+ await writeFile(root+'/forecast.json',JSON.stringify(panel)+'\n');
+ console.log('SSWM public models available:',available.join(', ')||'none');
+ return panel;
 }
 const hour=3600000, day=24*hour;
 const koreaDate=ms=>new Date(ms+9*hour).toISOString().slice(0,10);
