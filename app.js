@@ -890,19 +890,65 @@ setDate();
 async function resource(path,kind='json'){
  const control=new AbortController(),timer=setTimeout(()=>control.abort(),18000);
  try{
-  const response=await fetch(path==='/weather'?'https://solar-signature-ray.wavy-spoon-6335.chatgpt.site/weather':path,{
-   mode:path==='/weather'?'cors':'same-origin',credentials:'omit',cache:path==='/weather'?'no-store':'default',redirect:'error',referrerPolicy:'no-referrer',signal:control.signal});
+  const response=await fetch(path,{mode:'same-origin',credentials:'omit',
+    cache:path==='./weather.json'?'no-store':'default',redirect:'error',referrerPolicy:'no-referrer',signal:control.signal});
   if(!response.ok)throw new Error('자료를 받지 못했어요.');
   return kind==='bytes'?new Uint8Array(await response.arrayBuffer()):await response.json();
  }finally{clearTimeout(timer)}
 }
 const database=Promise.all([resource('./history.json'),resource('./intervals.bin','bytes')]).then(([h,k])=>{historyData=h;slots=k;return true}).catch(()=>false);
 const catalog=resource('./places.json').then(d=>{db=d;lookup=makePlaceSearch(d);return true}).catch(()=>false);
+// All ages are based on observation times, not on the last successful deployment.
+// Discard expired values before they can affect a reading. Preserve birth history.
+const limits={sn:[48,168],kp:[6,24],speed:[1,12],bz:[1,12],xray:[1,12]};
+function validSnapshot(w){
+ if(!w||typeof w.generated_at!=='string'||!Array.isArray(w.errors)||!Array.isArray(w.cached_keys)||
+   !w.errors.every(v=>typeof v==='string')||!w.cached_keys.every(k=>Object.hasOwn(limits,k)))return false;
+ const published=Date.parse(w.generated_at);
+ if(!Number.isFinite(published)||published>Date.now()+900000)return false;
+ const sun=n=>Number.isInteger(n)&&n>=0&&n<=2000;
+ const kp=n=>Number.isFinite(n)&&n>=0&&n<=9&&Math.abs(n*3-Math.round(n*3))<=.015;
+ const valid={sn:sun,kp,speed:n=>Number.isFinite(n)&&n>0&&n<=5000,
+  bz:n=>Number.isFinite(n)&&Math.abs(n)<1000,xray:v=>typeof v==='string'&&/^[ABCMX]\d{1,3}(?:\.\d{1,3})?$/.test(v)};
+ if(!Array.isArray(w.sn_series)||w.sn_series.length>28||!w.sn_series.every(n=>n===null||sun(n))||
+    (w.median!==null&&!sun(w.median)))return false;
+ for(const [table,test] of [[w.sn_history,sun],[w.kp_history,kp],[w.kp_slots,kp]]){
+  if(!table||typeof table!=='object'||Array.isArray(table)||!Object.values(table).every(test))return false;
+ }
+ let count=0;
+ for(const [k,test] of Object.entries(valid)){
+  const stamp=k==='sn'?w.sn_date:w[k+'_time'];
+  if(w[k]===null&&stamp===null)continue;
+  if(!test(w[k])||typeof stamp!=='string'||stamp.length!==(k==='sn'?10:16))return false;
+  const ms=Date.parse(k==='sn'?stamp+'T00:00:00Z':stamp.replace(' ','T')+':00Z');
+  if(!Number.isFinite(ms)||ms>published+900000||new Date(ms).toISOString().slice(0,stamp.length).replace('T',' ')!==stamp)return false;
+  count++;
+ }
+ return count>0;
+}
+function ageReadings(snapshot,now=Date.now()){
+ const w={...snapshot,stale:[],expired:[]};
+ const generated=Date.parse(w.generated_at);
+ w.delayed=!Number.isFinite(generated)||now-generated>45*60000;
+ for(const [key,[warn,expire]] of Object.entries(limits)){
+  if(w[key]==null)continue;
+  const field=key==='sn'?'sn_date':key+'_time',stamp=w[field];
+  const ms=typeof stamp==='string'?Date.parse(key==='sn'?stamp+'T00:00:00Z':stamp.replace(' ','T')+':00Z'):NaN;
+  const age=(now-ms)/3600000;
+  if(!Number.isFinite(age)||age< -0.25||age>expire){
+   w[key]=null;w[field]=null;w.expired.push(key);
+   if(key==='sn'){w.median=null;w.sn_series=[];w.median_count=0}
+   if(key==='kp')w.kp_max=null;
+  }else if(age>warn||w.cached_keys?.includes(key))w.stale.push(key);
+ }
+ return w;
+}
+let snapshot=null,lastFetch=0,offline=false;
 function weatherView(){
  const w=weather;
  const items=[['sn','흑점수','mid',fmt(w.sn,0),''],['kp','지자기 Kp','wave',fmt(w.kp),''],['speed','태양풍','wind',fmt(w.speed,1),'km/s'],['bz','자기장 Bz','mag',fmt(w.bz),'nT'],['xray','X선 등급','ray',w.xray||'—','']];
  const count=items.filter(a=>a[3]!=='—').length;
- const state=busy?'자료 확인 중':!count?'미수신':w.stale?.length?'일부 지연':count<5?'일부 미수신':'최근 관측';
+ const state=busy&&!count?'확인 중':!count?'미수신':offline||w.delayed?'갱신 지연':w.stale?.length?'일부 지연':count<5?'일부 미수신':'최근 관측';
  put('observed',state+' · UTC');$('refresh').disabled=busy;
  $('metrics').replaceChildren(...items.map(([key,title,svg,value,unit])=>{
   const item=el('div',null,'metric'),label=el('div');label.append(icon(svg),title);
@@ -911,27 +957,43 @@ function weatherView(){
   const tm=el('time',stamp?stamp.slice(5).replace('-','.')+(w.stale?.includes(key)?' *':''):'—');
   item.append(label,b,tm);return item;
  }));
- const msg=busy?'':!count?'자료를 불러오지 못했어요. 잠시 후 새로고침해 주세요.':w.stale?.length?'* 갱신이 늦어진 관측값이에요. 표시된 시각을 확인해 주세요.':(w.errors||[]).join(' · ');
+ const msg=busy&&!count?'':!count?'최신 관측값을 받지 못했어요. 잠시 후 새로고침해 주세요.':
+  offline?'연결이 끊겨 이전에 받은 관측값을 표시해요.':
+  w.expired?.length?'오래된 관측값은 운세에서 제외했어요.':
+  w.stale?.length?'* 갱신이 늦어진 관측값이에요. 관측 시각을 확인해 주세요.':
+  w.delayed?'자료 갱신이 늦어지고 있어요. 관측 시각을 확인해 주세요.':(w.errors||[]).join(' · ');
  put('weatherWarning',msg);$('weatherWarning').hidden=!msg;
+}
+function updateWeather(force){
+ const current=snapshot?ageReadings(snapshot):{};
+ if(!force&&current.delayed===weather.delayed&&String(current.stale)===String(weather.stale)&&String(current.expired)===String(weather.expired))return;
+ weather=current;weatherView();if(person&&!$('results').hidden)render();
 }
 async function refresh(){
  if(busy){next=true;return}
- busy=true;weatherView();const key=date;
- let v;
- try{v=await resource('/weather')}catch{v={errors:['우주환경 자료 연결 실패']}}
- busy=false;
- if(key===date){weather=v;weatherView();if(person&&!$('results').hidden)render()}
+ busy=true;lastFetch=Date.now();$('refresh').disabled=true;
+ if(!snapshot)weatherView();
+ try{
+  const data=await resource('./weather.json');
+  if(!validSnapshot(data))throw Error();
+  if(!snapshot||Date.parse(data.generated_at)>=Date.parse(snapshot.generated_at))snapshot=data;
+  offline=false;
+ }catch{offline=true}
+ busy=false;updateWeather(true);
  if(next){next=false;refresh()}
 }
 $('refresh').onclick=()=>{if(!busy)refresh()};
 refresh();
 function sync(){
  if(lastActive&&Date.now()-lastActive>=consentTime)clearAll();
- if(date===localDate())return;
- date=localDate();setDate();weather={};close();if(person)render();refresh();
+ if(date!==localDate()){
+  date=localDate();setDate();close();updateWeather(true);refresh();return;
+ }
+ if(document.hidden)return;
+ if(snapshot)updateWeather(false);
+ if(!busy&&Date.now()-lastFetch>=15*60*1000)refresh();
 }
 setInterval(sync,10000);
-setInterval(()=>{if(!document.hidden&&!busy)refresh()},15*60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 window.addEventListener('pageshow',e=>{if(e.persisted)clearAll();sync()});
 function touch(){
@@ -1070,14 +1132,14 @@ $('security').onclick=()=>{
  openSheet('입력 정보는 어디에 남나요?');
  copyLine('운세는 기기 안에서 계산해요','생년월일, 별명, 출생 시각, 지역, 국적과 검색어를 서버에 보내지 않아요. 지명 목록과 관측 기록을 모두에게 같은 파일로 제공합니다.');
  copyLine('자동 저장을 하지 않아요','입력값과 결과는 이 페이지의 메모리에서만 사용해요. ‘모두 지우기’를 누르거나 페이지를 떠나면 지워요. 10분간 이용하지 않으면 자동으로 지우며, 화면이 멈춰 있었다면 페이지로 돌아왔을 때 지웁니다.');
- copyLine('접속 정보','GitHub Pages에서 화면과 공통 자료를 받고 Cloudflare를 통해 오늘의 우주환경을 불러와요. 이때 접속 IP와 시각 등이 처리될 수 있어요. 관측값 요청에는 입력 정보나 쿠키를 담지 않아요. 광고나 방문자 분석 도구는 쓰지 않아요.');
+ copyLine('접속 정보','GitHub Pages에서 화면과 공통 관측 자료를 받아요. GitHub는 접속 IP와 시각 등을 처리할 수 있어요. 관측값 요청에는 입력 정보나 쿠키를 담지 않아요. 광고나 방문자 분석 도구는 쓰지 않아요.');
  copyLine('사진 자료실은 별도 선택','외부 자료실을 열면 해당 기관에 조회 날짜와 접속 정보가 전달돼요. 열기 전에 보낼 날짜를 알려 드려요.');
  copyLine('공용 기기라면','닫기 전에 모두 지워 주세요. 저장한 카드와 외부 방문 기록, 브라우저나 키보드의 입력 기록은 이 앱에서 지울 수 없어요.');
  if(!$('clear').hidden){const b=el('button','지금 모두 지우기','primary');b.onclick=clearAll;content.append(b)}
 };
 $('credits').onclick=()=>{
  openSheet('출처와 이용 안내');
- copyLine('태양의 답장','최신 관측값은 관측소마다 시차가 있어요. 흑점수는 최신 관측일, Kp는 3시간 구간의 시작 시각을 표시해요. 자료 시각은 UTC이며 운세 기준일은 기기의 오늘이에요.');
+ copyLine('태양의 답장','GitHub Actions로 15분마다 자료를 갱신하도록 예약했어요. 실제 반영 시각은 관측소와 배포 상황에 따라 달라져요. 흑점수는 최신 관측일, Kp는 3시간 구간의 시작 시각을 표시해요. 자료 시각은 UTC이며 운세 기준일은 기기의 오늘이에요.');
  copyLine('실제 태양 사진','첫 화면은 2024년 5월 11일 12:07 UTC의 SDO/AIA 171 Å 관측 사진이에요. 화면에 맞게 색감과 가장자리를 조정했어요. 결과의 원형 문양은 탄생일 자료를 그린 상징입니다.');
  content.append(el('p','Courtesy of NASA/SDO and the AIA, EVE, and HMI science teams.'));
  copyLine('관측 기록과 이용 조건','일 흑점수와 3시간 Kp로 중앙값과 최댓값을 계산합니다. 내장 기록은 2026년 12월 22일까지입니다. 최근 공개 자료를 덧붙이며, 빈 구간은 임의로 채우지 않아요. 비상업적 이용에 한합니다.');

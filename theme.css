@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 :root{color-scheme:dark;--base:#0e1015;--ink:#f9f3e9;--muted:#b0b1bb;--dim:#9397a7;--gold:#ffc07e;--line:#ffffff20;--panel:#191b23;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
-html{background:var(--base);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;letter-spacing:-.025em;color:var(--ink);-webkit-text-size-adjust:100%}
+html{background:var(--base);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;letter-spacing:-.025em;color:var(--ink);-webkit-text-size-adjust:100%;scrollbar-gutter:stable}
 body,h1,h2,p,dl,dd,figure{margin:0}
 body{min-height:100svh;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;background:radial-gradient(ellipse 64% 75% at 23% 32%,#30231c83,transparent 75%),radial-gradient(ellipse 59% 57% at 85% 46%,#1c223157,transparent);font-variant-numeric:tabular-nums}
 [hidden],.library{display:none!important}
@@ -23,8 +23,10 @@ header{height:88px;border-bottom:1px solid #ffffff18}
 .outline{border:1px solid #ffffff26;border-radius:24px;padding:0 16px;background:#ffffff04}
 .outline svg{color:#e1be97;width:18px}
 .link:hover,.outline:hover,.icon:hover,.add:hover{color:var(--gold)}
-.pair{display:grid;grid-template-columns:1.14fr 1fr;align-items:center;gap:clamp(24px,6vw,80px);padding:clamp(22px,4.7vh,66px) 0}
+.pair{display:grid;grid-template-columns:1.14fr 1fr;align-items:start;gap:clamp(24px,6vw,80px);padding:clamp(22px,4.7vh,66px) 0}
 #solarArt{position:relative;min-width:0;text-align:center}
+@media(min-width:761px) and (min-height:610px){#solarArt{position:sticky;top:calc(88px + clamp(22px,4.7vh,66px))}}
+@media(min-width:950px) and (min-height:610px) and (max-height:810px){#solarArt{top:95px}}
 .sky{position:relative;isolation:isolate;width:100%;max-width:520px;margin:auto;aspect-ratio:1}
 .sky:before,.sky:after{position:absolute;content:"";border-radius:50%;inset:-3%;background:radial-gradient(circle,#ff9c4229 48%,#ec593017 55%,transparent 69%);z-index:-2}
 .sky:after{inset:0;border:1px solid #ffbf7030;background:none}
@@ -35,7 +37,9 @@ header{height:88px;border-bottom:1px solid #ffffff18}
 .star{position:absolute;display:block;transform:translate(-50%,-50%);width:17px;aspect-ratio:1;clip-path:polygon(50% 0,60% 39%,100% 50%,60% 61%,50% 100%,40% 61%,0 50%,40% 39%);background:#ffe4b8}
 .a{left:14.65%;top:14.65%}.b{left:93.3%;top:75%}.c{top:50%;left:0;width:9px}
 figcaption{margin-top:13px;font:.75rem var(--mono);color:#a59a90;letter-spacing:.015em}
-.entry{max-width:476px;width:100%;margin:0 auto}
+.entry{max-width:476px;width:100%;min-width:0;margin:0 auto}
+/* Keep the desktop title inset independent of the form's changing height. */
+@media(min-width:961px) and (min-height:811px){.entry{padding-top:clamp(0px,17vw - 8.5rem,4rem)}}
 .stamp{color:var(--gold);gap:10px;font:.875rem var(--mono);letter-spacing:.055em}
 .stamp i{width:24px;border-top:1px solid}
 h1{font-size:clamp(2rem,3.55vw,3.2rem);letter-spacing:-.075em;line-height:1.24;margin:15px 0 12px;font-weight:700}
@@ -68,7 +72,7 @@ input::placeholder{color:#9699a8}
 #extra{padding-bottom:20px}
 .finder{margin-top:14px;position:relative}
 .finder small{margin-left:6px;font-size:.8rem}
-.choices{position:relative;z-index:3;border:1px solid #534c4b;padding:4px;border-radius:12px;background:#20222c;max-height:228px;overflow-y:auto;overscroll-behavior:contain;margin-top:5px}
+.choices{position:absolute;inset:100% 0 auto;z-index:3;border:1px solid #534c4b;padding:4px;border-radius:12px;background:#20222c;max-height:min(228px,40svh);overflow-y:auto;overscroll-behavior:contain;margin-top:5px;box-shadow:0 8px 24px #0005}
 .choices button{display:flex;justify-content:space-between;width:100%;padding:8px 10px;gap:12px;text-align:left;font-size:1rem;border-radius:9px}
 .choices small{font-size:.8125rem;text-align:right;color:#bcbcc6}
 .choices button:hover,.choices button[aria-selected=true]{background:#42382f;color:var(--gold)}
@@ -183,5 +187,6 @@ body:has(dialog[open]){overflow:hidden}
  .metric svg{width:15px}.sigHead{gap:10px}#symbol{width:69px}
  .twocol{gap:8px}.twocol input{padding:0 8px}
 }
+@media(max-width:355px){#security svg{display:none}.tools{gap:6px}.wordmark small{letter-spacing:0}}
 @media(max-height:720px) and (max-width:760px){header{height:60px}.pair{padding-top:13px}.sky{width:26svh;min-width:138px}figcaption{margin:7px 0 11px}.fields{margin-top:14px}}
 

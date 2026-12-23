@@ -4,9 +4,15 @@
 
 생년월일을 입력하면 태어난 날과 오늘의 태양 활동을 비교합니다. 이름이나 별명, 출생 시각과 지역, 국적은 선택 사항입니다. 관측값을 바탕으로 정해진 규칙에 따라 운세를 해석합니다. 재미를 위한 콘텐츠이며 과학적 예측에 사용할 수 없습니다.
 
+## 관측 자료 갱신
+
+[GitHub Actions](https://github.com/coffee77iruk/solar-signature/actions/workflows/solar.yml)가 매시 7분, 22분, 37분, 52분에 관측 자료를 가져오도록 예약했습니다. 수집한 [관측값](https://coffee77iruk.github.io/solar-signature/weather.json)과 웹 파일만 GitHub Pages에 게시합니다. 관측 시각은 UTC로 표시합니다. 일정이 지연될 수 있어 각 관측값의 시각을 기준으로 오래된 자료를 표시하거나 계산에서 제외합니다. 모든 소스에 연결하지 못하면 이전 배포를 유지합니다.
+
+수동 갱신은 Actions의 Solar Signature 메뉴에서 Run workflow를 선택하세요. [GitHub 안내](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)에 따르면 공개 저장소에 60일 동안 활동이 없으면 예약 실행이 자동으로 중지됩니다. 이 경우 Enable workflow로 다시 켤 수 있습니다.
+
 ## 개인정보
 
-운세 계산과 지명 검색은 브라우저에서 실행합니다. 모든 방문자가 같은 지명 목록과 관측 기록을 내려받습니다. 오늘의 우주환경은 프로필이나 쿠키 없이 동일한 공개 주소로 요청합니다. GitHub Pages와 관측값 제공 서비스는 IP 주소 등 접속 정보를 처리할 수 있습니다. 사용자가 외부 사진 자료실을 열면 표시된 조회 날짜가 해당 기관에 전달됩니다.
+운세 계산과 지명 검색은 브라우저에서 실행합니다. 모든 방문자가 GitHub Pages에서 같은 지명 목록과 관측 파일을 받습니다. GitHub Pages는 접속 IP 등 접속 정보를 처리할 수 있습니다. 사용자가 외부 사진 자료실을 열면 표시된 조회 날짜가 해당 기관에 전달됩니다.
 
 ## 자료 출처와 이용 조건
 
