@@ -1,0 +1,147 @@
+{
+  "archive_date_kst": "2026-12-23",
+  "snapshot_time_utc": "2026-12-23T09:05:43.175Z",
+  "latest": {
+    "sn": 18,
+    "sn_date": "2026-12-22",
+    "median": 48,
+    "median_count": 27,
+    "kp": 1,
+    "kp_time": "2026-12-23 06:00",
+    "kp_max": 1,
+    "speed": 319.1,
+    "speed_time": "2026-12-23 09:00",
+    "speed_source": "SOLAR1",
+    "bz": 4.71,
+    "bz_time": "2026-12-23 09:01",
+    "bz_source": "SOLAR1",
+    "xray": "B2.1",
+    "xray_time": "2026-12-23 09:01",
+    "xray_source": "GOES-18",
+    "cached_keys": [],
+    "stale": [],
+    "errors": []
+  },
+  "units": {
+    "speed": "km/s",
+    "bz": "nT",
+    "cme_speed": "km/s",
+    "time": "UTC"
+  },
+  "sources": {
+    "sn": "https://www.sidc.be/SILSO/DATA/EISN/EISN_current.txt",
+    "kp": "https://kp.gfz.de/fileadmin/files_for_gfz_cms/Kp_ap_Ap_SN_F107_nowcast.txt",
+    "speed": "https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json",
+    "bz": "https://services.swpc.noaa.gov/json/rtsw/rtsw_mag_1m.json",
+    "xray": "https://services.swpc.noaa.gov/json/goes/primary/xray-flares-latest.json"
+  },
+  "interval": {
+    "date_kst": "2026-12-22",
+    "from_utc": "2026-12-21 15:00",
+    "until_utc_exclusive": "2026-12-22 15:00"
+  },
+  "kp_slots": {
+    "2026-12-21 15:00": 1.333,
+    "2026-12-21 18:00": 2,
+    "2026-12-21 21:00": 1,
+    "2026-12-22 00:00": 0,
+    "2026-12-22 03:00": 1,
+    "2026-12-22 06:00": 1,
+    "2026-12-22 09:00": 0.667,
+    "2026-12-22 12:00": 0
+  },
+  "event_catalogs": {
+    "flare": "https://services.swpc.noaa.gov/json/goes/primary/xray-flares-7-day.json",
+    "cme": "https://ccmc.gsfc.nasa.gov/DONKI-API/get/CME?startDate=2026-11-24&endDate=2026-12-23"
+  },
+  "event_checked_at": {
+    "flare": "2026-12-23T09:05:42.363Z",
+    "cme": "2026-12-23T09:05:42.498Z"
+  },
+  "event_errors": [],
+  "experimental_forecast": {
+    "source": "https://sswl.mgjeon.com/realtime/flame",
+    "generated_at": "2026-12-23T09:05:42.638Z",
+    "input_at": "2026-12-23T07:35:15.000Z",
+    "max_class": "M4.5",
+    "horizon_hours": 24,
+    "max_m_plus": "<1%",
+    "max_c_plus": "7%"
+  },
+  "coverage": {
+    "flare": true,
+    "cme": true
+  },
+  "flares": [
+    {
+      "start": "2026-12-22 11:47",
+      "peak_time": "2026-12-22 11:54",
+      "end": "2026-12-22 11:59",
+      "peak": "B2.7",
+      "satellite": 18
+    },
+    {
+      "start": "2026-12-22 01:21",
+      "peak_time": "2026-12-22 01:33",
+      "end": "2026-12-22 01:38",
+      "peak": "B4.5",
+      "satellite": 18
+    },
+    {
+      "start": "2026-12-21 21:14",
+      "peak_time": "2026-12-21 21:28",
+      "end": "2026-12-21 21:50",
+      "peak": "B3.4",
+      "satellite": 18
+    },
+    {
+      "start": "2026-12-21 17:12",
+      "peak_time": "2026-12-21 17:20",
+      "end": "2026-12-21 17:34",
+      "peak": "B2.5",
+      "satellite": 18
+    }
+  ],
+  "cmes": [
+    {
+      "id": "2026-12-22T14:12:00-CME-001",
+      "start": "2026-12-22 14:12",
+      "location": null,
+      "speed": 477,
+      "earth_time": null,
+      "model_time": null,
+      "earth_joint": null,
+      "earth_glancing": null
+    },
+    {
+      "id": "2026-12-22T12:00:00-CME-001",
+      "start": "2026-12-22 12:00",
+      "location": null,
+      "speed": 326,
+      "earth_time": null,
+      "model_time": null,
+      "earth_joint": null,
+      "earth_glancing": null
+    },
+    {
+      "id": "2026-12-22T00:48:00-CME-001",
+      "start": "2026-12-22 00:48",
+      "location": "N15W75",
+      "speed": 507,
+      "earth_time": null,
+      "model_time": "2026-12-22 12:49",
+      "earth_joint": null,
+      "earth_glancing": null
+    },
+    {
+      "id": "2026-12-21T16:24:00-CME-001",
+      "start": "2026-12-21 16:24",
+      "location": "N25W45",
+      "speed": 385,
+      "earth_time": "2026-12-25 12:00",
+      "model_time": "2026-12-21 20:09",
+      "earth_joint": false,
+      "earth_glancing": true
+    }
+  ]
+}
