@@ -2,9 +2,10 @@ name: Solar Signature
 on:
   push:
     branches: [main]
+    paths-ignore: ['observations/**', '.github/workflows/solar.yml']
   workflow_dispatch:
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '4,19,34,49 * * * *'
 
 permissions: {}
 concurrency:
@@ -17,23 +18,15 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+    outputs:
+      date: ${{ steps.prepare.outputs.date }}
+      snapshot: ${{ steps.prepare.outputs.snapshot }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build and validate the public data
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --check app.js
-          mkdir site
-          cp index.html app.js theme.css history.json intervals.bin mark.svg places.json sun.jpg site/
-          if curl -fsS --max-time 12 --max-filesize 262144 -o prior.json https://coffee77iruk.github.io/solar-signature/weather.json &&
-             node -e "const s=require('./prior.json'); if(!s || !s.generated_at || !('sn' in s)) process.exit(1)"; then
-            mv prior.json site/weather.json
-          fi
-          node observations.mjs --output site/weather.json
-          node -e "const w=require('./site/weather.json'); if(!w.generated_at || !Array.isArray(w.errors)) process.exit(1)"
+      - id: prepare
+        run: node build-pages.mjs
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site
@@ -50,6 +43,36 @@ jobs:
       name: github-pages
       url: ${{ steps.release.outputs.page_url }}
     steps:
-      - name: Publish to GitHub Pages
-        id: release
+      - id: release
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  archive:
+    needs: [collect, publish]
+    if: needs.collect.outputs.date != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - name: Save one public observation record per Korean day
+        env:
+          TOKEN: ${{ github.token }}
+          DAY: ${{ needs.collect.outputs.date }}
+          DATA: ${{ needs.collect.outputs.snapshot }}
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const {TOKEN,DAY,DATA,GITHUB_REPOSITORY}=process.env;
+          assert(/^\d{4}-\d\d-\d\d$/.test(DAY));
+          assert.equal(JSON.parse(Buffer.from(DATA,'base64')).archive_date_kst,DAY);
+          const file='observations/'+DAY.slice(0,4)+'/'+DAY+'.json';
+          const url='https://api.github.com/repos/'+GITHUB_REPOSITORY+'/contents/'+file;
+          const headers={authorization:'Bearer '+TOKEN,accept:'application/vnd.github+json'};
+          const prior=await fetch(url+'?ref=main',{headers,redirect:'error'});
+          if(prior.ok)process.exit(0);
+          assert.equal(prior.status,404);
+          const body=JSON.stringify({branch:'main',message:'Archive solar observations for '+DAY+' KST',content:DATA});
+          const saved=await fetch(url,{method:'PUT',headers:{...headers,'content-type':'application/json'},body,redirect:'error'});
+          assert.equal(saved.status,201);
+          console.log('Archived',file);
+          JS
