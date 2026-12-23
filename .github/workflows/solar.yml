@@ -14,6 +14,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  next-check:
+    needs: [collect, publish, archive]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.repository == 'coffee77iruk/solar-signature' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Arm one delayed check for this build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/refresh-check.yml/dispatches" \
+            -f ref=main -f "inputs[upstream]=$GITHUB_RUN_ID"
+
   collect:
     runs-on: ubuntu-latest
     timeout-minutes: 5
