@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://solar-signature-ray.wavy-spoon-6335.chatgpt.site/weather; img-src 'self' blob: data:; font-src 'self'; worker-src 'none'; manifest-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1015">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>태양의 답장 · Solar Signature</title>
+<meta name="description" content="태어난 날의 태양과 오늘의 우주환경을 비교해 보는 나만의 태양 운세. 내 브라우저에서 계산해요.">
+<link rel="icon" href="./mark.svg">
+<link rel="stylesheet" href="./theme.css">
+<script defer src="./app.js"></script>
+</head>
+<body>
+<svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5Z"/><path d="m8.5 11.8 2.35 2.35 4.65-4.8"/></symbol>
+<symbol id="spark" viewBox="0 0 24 24"><path d="M10 3q0 9-8 10 8 0 8 9 1-9 9-9-8-1-9-10ZM19 1v6m-3-3h6"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18m-13 4h2m3 0h2m-7 3h2"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16m-8-8v16"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+<symbol id="reload" viewBox="0 0 24 24"><path d="M4 6v5h5M20 18v-5h-5M5 10a7.3 7.3 0 0 1 14-2M19 14a7.3 7.3 0 0 1-14 2"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 3v12M7 10l5 5 5-5"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2 12q10-15 20 0-10 15-20 0Z"/><circle cx="12" cy="12" r="3.1"/></symbol>
+<symbol id="mid" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></symbol>
+<symbol id="wave" viewBox="0 0 24 24"><path d="M1 13h5l3-8 5 15 4-10 2 3h3"/></symbol>
+<symbol id="wind" viewBox="0 0 24 24"><path d="M2 8h9a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M2 16h11a3 3 0 1 1-3 3"/></symbol>
+<symbol id="mag" viewBox="0 0 24 24"><path d="M4 6v8a8 8 0 0 0 16 0V6h-5v8a3 3 0 0 1-6 0V6Zm0 4h5m6 0h5"/></symbol>
+<symbol id="ray" viewBox="0 0 24 24"><path d="m14 2-11 12h8l-1 8 11-13h-8Z"/></symbol>
+</svg>
+<div id="shell">
+<header>
+  <div class="wordmark"><img src="./mark.svg" alt="" width="40" height="40"><div><strong>태양의 답장</strong><small>SOLAR SIGNATURE</small></div></div>
+  <div class="tools"><button id="clear" class="link" hidden>모두 지우기</button><button id="security" class="outline"><svg><use href="#shield"/></svg>개인정보</button></div>
+</header>
+<main>
+<section class="pair" id="start">
+  <figure id="solarArt">
+    <div class="sky">
+      <div class="sun"></div><div class="orbit"></div>
+      <span class="star a"></span><span class="star b"></span><span class="star c"></span>
+    </div>
+    <figcaption>NASA / SDO &nbsp;·&nbsp; AIA 171 Å &nbsp;·&nbsp; 2024.05.11</figcaption>
+  </figure>
+  <section class="entry">
+    <div class="stamp"><i></i><time class="day"></time></div>
+    <h1>오늘의 <em>태양 운세</em></h1>
+    <p class="lead">태어난 날의 태양과 오늘의 우주환경을 비교해요.</p>
+    <div class="fields" id="fields">
+      <div class="dateLabel"><label for="date">생년월일</label><span>양력</span><button id="sample" class="link">입력 없이 예시 보기</button></div>
+      <div class="datebox"><input id="date" autocomplete="off" inputmode="numeric" enterkeyhint="done" placeholder="예) 1999.05.10" maxlength="12" spellcheck="false" aria-required="true">
+      <div class="picker"><svg><use href="#calendar"/></svg><input id="calendarDate" type="date" min="1918-01-01" aria-label="달력에서 생일 선택" autocomplete="off" tabindex="0"></div></div>
+      <button class="add" id="expand" aria-expanded="false" aria-controls="extra"><svg><use href="#plus"/></svg>맞춤 정보 추가 <small>선택</small><span>별명 · 태어난 시각 · 지역 · 국적</span></button>
+      <div id="extra" hidden>
+        <div class="twocol">
+          <label>별명<input autocomplete="off" id="name" maxlength="14" placeholder="실명은 필요 없어요" autocorrect="off" spellcheck="false"></label>
+          <label>태어난 시각<input autocomplete="off" id="hour" maxlength="5" inputmode="numeric" placeholder="예) 19:02" spellcheck="false"></label>
+        </div>
+        <div class="finder">
+          <label for="city">출생지 <small>시각 입력 시 필요</small></label>
+          <input id="city" role="combobox" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="서울, 경기 수원, New York" maxlength="72" aria-expanded="false" aria-controls="cityList" aria-autocomplete="list">
+          <div class="choices" role="listbox" aria-label="출생지 검색 결과" id="cityList" hidden></div>
+        </div>
+        <div class="finder">
+          <label for="nation">국적 <small>대표 도시의 태양 남중 계산용</small></label>
+          <input id="nation" role="combobox" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="국가 또는 지역 검색" maxlength="64" aria-expanded="false" aria-controls="nationList" aria-autocomplete="list">
+          <div class="choices" role="listbox" id="nationList" aria-label="국적 검색 결과" hidden></div>
+        </div>
+      </div>
+      <p id="error" role="alert" hidden></p>
+      <button id="go" class="primary"><svg><use href="#spark"/></svg>오늘의 운세 보기</button>
+      <div class="private"><svg><use href="#shield"/></svg>운세를 볼 때 입력값을 서버에 보내지 않아요.</div>
+    </div>
+    <noscript>운세를 기기 안에서 계산하려면 자바스크립트가 필요합니다.</noscript>
+  </section>
+</section>
+<section id="results" hidden>
+  <div class="resultHead"><div><div class="stamp"><i></i><time class="day"></time></div>
+    <h1 id="person" tabindex="-1">오늘의 태양 운세</h1></div><button id="edit" class="outline">정보 수정</button></div>
+  <div class="columns">
+    <article class="reading panel">
+      <div id="topics" role="group" aria-label="운세 종류"><button data-topic="2" aria-pressed="true">일상운</button><button data-topic="1" aria-pressed="false">인연운</button><button data-topic="0" aria-pressed="false">연구운</button></div>
+      <div id="text" aria-live="polite">
+        <div class="accent" id="token"></div><h2 id="title"></h2><p id="body"></p>
+        <dl id="advice"></dl>
+      </div>
+      <div class="readTools"><button class="link" id="why"><svg><use href="#eye"/></svg>풀이 근거</button><button class="link" id="save"><svg><use href="#down"/></svg>익명 카드</button></div>
+    </article>
+    <article class="signature panel">
+      <div class="sigHead"><canvas id="symbol" width="320" height="320" aria-hidden="true"></canvas>
+      <div><div class="accent">SOLAR SIGNATURE</div><h2 id="signature"></h2></div></div>
+      <p id="trait"></p><dl id="birthData"></dl>
+      <div class="readTools"><button class="link" id="compare">흑점수 비교</button><button class="link" id="photo">탄생일 사진 자료실</button></div>
+    </article>
+  </div>
+</section>
+<section class="weather panel" aria-label="오늘의 우주환경">
+  <div class="weatherHead"><h2>오늘의 우주환경</h2><span id="observed" role="status">관측값 확인 중</span><button class="icon" id="refresh" aria-label="공개 관측값 새로고침"><svg><use href="#reload"/></svg></button></div>
+  <div class="metrics" id="metrics"></div>
+  <p id="weatherWarning" hidden></p>
+</section>
+</main>
+<footer><span>실제 관측을 바탕으로 만든 재미용 운세입니다.</span><button id="credits" class="link">출처와 이용 안내</button></footer>
+</div>
+<dialog id="sheet" aria-labelledby="dialogTitle"><div class="modalTitle"><h2 id="dialogTitle"></h2><button class="icon" id="close" aria-label="닫기"><svg><use href="#cross"/></svg></button></div><div id="content"></div></dialog>
+</body></html>
