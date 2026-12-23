@@ -891,7 +891,7 @@ async function resource(path,kind='json'){
  const control=new AbortController(),timer=setTimeout(()=>control.abort(),18000);
  try{
   const response=await fetch(path,{mode:'same-origin',credentials:'omit',
-    cache:path==='./weather.json'?'no-store':'default',redirect:'error',referrerPolicy:'no-referrer',signal:control.signal});
+    cache:['./weather.json','./events.json','./forecast.json'].includes(path)?'no-store':'default',redirect:'error',referrerPolicy:'no-referrer',signal:control.signal});
   if(!response.ok)throw new Error('자료를 받지 못했어요.');
   return kind==='bytes'?new Uint8Array(await response.arrayBuffer()):await response.json();
  }finally{clearTimeout(timer)}
@@ -944,7 +944,122 @@ function ageReadings(snapshot,now=Date.now()){
  return w;
 }
 let snapshot=null,lastFetch=0,offline=false;
+// Public files are requested for everyone, never by birth date or city.
+let eventFeed=null, eventToday=null, outlook24=null, eventPending=true, eventOffline=false;
+const eventBooks={};
+const eventArchives=Promise.all(['flare','cme'].map(async key=>{
+ try{eventBooks[key]=SolarEvents.indexed(await resource('./historical_'+key+'.json'),key)}
+ catch{eventBooks[key]=null}
+}));
+const eventText=SolarEvents.value;
+function pNumber(v){
+ if(v==='<1%')return 0.5;
+ return typeof v==='string'&&/^(?:100|[1-9]?\d)(?:\.\d+)?%$/.test(v)&&parseFloat(v)<=100?parseFloat(v):null;
+}
+function validForecast(f,now){
+ const at=Date.parse(f?.input_at),checked=Date.parse(f?.generated_at);
+ return f?.horizon_hours===24&&pNumber(f.max_m_plus)!=null&&pNumber(f.max_c_plus)!=null&&
+  SolarEvents.power(f.max_class)>0&&at<=checked+900000&&at>=now-24*3600000&&
+  checked<=now+900000&&checked>now-6*3600000;
+}
+function modelView(f,subject,birth){
+ if(!validForecast(f,Date.now()))return null;
+ // Single-region probabilities are not full-disk probabilities. The maximum
+ // class is conditional on a flare, not an observed or expected peak.
+ const m=pNumber(f.max_m_plus),c=pNumber(f.max_c_plus);
+ const burst=m>=10,active=c>=50;
+ const familiar=SolarEvents.power(birth.flare?.top?.peak)>=10;
+ const tag=burst?'점검 여유':active?'짧은 시도':'기존 계획';
+ const text=burst?(familiar?'익숙한 방식으로 한 번 더 점검해요.':'중간에 다시 살필 시간을 비워 둬요.'):
+  active?['작은 실험을 하나 덧붙여요.','짧게 안부를 먼저 건네요.','새 아이디어는 작게 시험해 봐요.'][subject]:
+  ['계획한 분석 순서를 유지해요.','잡아 둔 약속에 집중해요.','원래 계획에 맞춰 움직여요.'][subject];
+ return {text,tag,note:'활동영역별 확률 중 최댓값\nC 이상 '+f.max_c_plus+' · M 이상 '+f.max_m_plus+'\n→ '+tag+' (관측과 별도)'};
+}
+function eventsView(){
+ const now=Date.now(),zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
+ eventToday=SolarEvents.resolve(date,zone,eventBooks,eventFeed,now,true);
+ for(const k of ['flare','cme'])put(k+'Today',eventPending&&!eventFeed?'확인 중':eventText(k,eventToday[k]));
+ const checked=['flare','cme'].map(k=>eventToday[k]?.through).filter(Number.isFinite);
+ const late=checked.some(t=>now-t>45*60000);
+ const incomplete=checked.length<2||eventFeed?.cached;
+ put('eventInfo',eventPending&&!eventFeed?'목록 확인 중':!checked.length?'목록 미수신':
+   eventOffline||late?'목록 갱신 지연':incomplete?'일부 미수신':'기기 기준 오늘');
+ put('eventOpenText',person?'탄생일과 비교':'기록 보기');
+}
+async function getSolarNews(){
+ eventPending=true;
+ const [feed,model]=await Promise.allSettled([resource('./events.json'),resource('./forecast.json')]);
+ try{
+  const next=SolarEvents.buildRecent(feed.value);
+  if(next.created>Date.now()+900000)throw Error();
+  if(!eventFeed||eventFeed.created<=next.created)eventFeed=next;
+  eventOffline=false;
+ }catch{eventOffline=true}
+ if(validForecast(model.value,Date.now())&&(!outlook24||Date.parse(outlook24.generated_at)<=Date.parse(model.value.generated_at)))outlook24=model.value;
+ eventPending=false;
+}
+function applyEvents(r,p){
+ const birth=SolarEvents.resolve(p.day,p.geo?.zone||'UTC',eventBooks,eventFeed);
+ const news=SolarEvents.compare(birth,eventToday,subject);
+ const forecast=modelView(outlook24,subject,birth);
+ if(news.title)r.title=news.title;
+ r.notes.push(...news.notes);
+ if(forecast)r.notes.push(['24시간 전망',forecast.note]);
+ r.events={birth,today:eventToday,news,forecast};
+ r.rule.events={flare:news.flash,cme:news.motion,forecast:forecast?.tag||null};
+ put('eventOpenText','탄생일과 비교');
+ return r.events;
+}
+function listEvents(label,group){
+ const {day,zone}=group;
+ const section=el('section',null,'eventDay');
+ section.append(el('h3',label+' · '+day),el('p',zone==='UTC'?'UTC 기준':zone.replaceAll('_',' ')+' 기준'));
+ for(const k of ['flare','cme']){
+  const x=group[k],flare=k==='flare';
+  const row=el('div',null,'eventLine');
+  row.append(el('strong',flare?'플레어':'CME'),el('span',eventText(k,x)));section.append(row);
+  if(!x){section.append(el('small','관측 범위 밖이거나 자료가 부족해요.'));continue}
+  const mark=x.top?' · '+(flare?'최대 등급':'대표 사건')+' '+SolarEvents.stamp(x.top.time).slice(5)+' '+SolarEvents.minute(x.top.time)+' UTC':'';
+  section.append(el('small',x.source+mark));
+  if(x.count){
+   const detail=el('details');
+   detail.append(el('summary',flare?'최대 시각과 등급':'목록 시각과 속도'));
+   for(const e of [...x.list].sort((a,b)=>a.time-b.time)){
+    const line=el('div',null,'eventLine');
+    const v=flare?e.peak+(e.saturated?'*':''):((Number.isFinite(e.speed)?Math.round(e.speed)+' km/s':'속도 미기재')+(e.halo?' · 헤일로':''));
+    line.append(el('time',SolarEvents.stamp(e.time).slice(5)+' '+SolarEvents.minute(e.time)+' UTC'),el('span',v));
+    detail.append(line);
+   }
+   section.append(detail);
+  }
+ }
+ content.append(section);
+}
+function showEvents(){
+ sync();
+ openSheet(result?'두 날의 태양 활동':'오늘의 태양 활동');
+ if(result)listEvents('탄생일',result.r.events.birth);
+ listEvents('오늘',eventToday);
+ const checked=['flare','cme'].map((key,i)=>{
+  const t=eventToday[key]?.through;
+  return (i?'CME':'플레어')+' '+(Number.isFinite(t)?SolarEvents.stamp(t).slice(5)+' '+SolarEvents.minute(t)+' UTC까지':'수신 불가');
+ });
+ content.append(el('p',checked.join(' · '),'through'));
+ if(eventToday.arrivals.length)copyLine('지구 도달 예보',eventToday.arrivals.map(ms=>SolarEvents.stamp(ms)+' '+SolarEvents.minute(ms)+' UTC').join(' / ')+' · NASA 모형이 예상한 충격파 도달 시각이에요. 실제 도달을 확인한 기록은 아니에요.');
+ if(validForecast(outlook24,Date.now())){
+  const f=outlook24;
+  copyLine('24시간 플레어 전망','활동영역별 발생 확률 중 가장 높은 값은 C등급 이상 '+f.max_c_plus+', M등급 이상 '+f.max_m_plus+'예요. 태양 전체의 확률과는 달라요.');
+  content.append(el('p','플레어 발생 시 추정 상한 '+f.max_class+' · 입력 영상 '+f.input_at.slice(0,16).replace('T',' ')+' UTC'));
+ }
+ copyLine('어떻게 읽나요?','플레어는 목록상 최대 시각, CME는 목록의 최초 관측 또는 시작 시각으로 날짜를 나눠요. 오늘은 기기 시각, 탄생일은 출생지 시각을 쓰고 출생지가 없으면 UTC를 적용해요.');
+ content.append(el('p','등록 0건은 목록에서 찾지 못했다는 뜻이에요. 관측 공백과 발표 지연이 있을 수 있어요. 속도는 기록된 최댓값이며 LASCO의 하늘면 속도와 DONKI 추정 속도는 직접 비교하지 않아요. *는 포화된 관측입니다.'));
+}
+$('eventOpen').onclick=showEvents;
+$('eventBirth').onclick=showEvents;
+
+
 function weatherView(){
+ eventsView();
  const w=weather;
  const items=[['sn','흑점수','mid',fmt(w.sn,0),''],['kp','지자기 Kp','wave',fmt(w.kp),''],['speed','태양풍','wind',fmt(w.speed,1),'km/s'],['bz','자기장 Bz','mag',fmt(w.bz),'nT'],['xray','X선 등급','ray',w.xray||'—','']];
  const count=items.filter(a=>a[3]!=='—').length;
@@ -971,6 +1086,7 @@ function updateWeather(force){
 }
 async function refresh(){
  if(busy){next=true;return}
+ const news=getSolarNews();
  busy=true;lastFetch=Date.now();$('refresh').disabled=true;
  if(!snapshot)weatherView();
  try{
@@ -979,6 +1095,7 @@ async function refresh(){
   if(!snapshot||Date.parse(data.generated_at)>=Date.parse(snapshot.generated_at))snapshot=data;
   offline=false;
  }catch{offline=true}
+ await news;
  busy=false;updateWeather(true);
  if(next){next=false;refresh()}
 }
@@ -1066,7 +1183,7 @@ function picker(id){
 }
 const city=picker('city'),nation=picker('nation');
 function clearResult(){
- person=null;result=null;
+ person=null;result=null;put('eventOpenText','기록 보기');
  for(const id of ['person','token','title','body','signature','trait','birthData','advice'])$(id).replaceChildren();
  $('symbol').width=320;$('results').hidden=true;
 }
@@ -1096,6 +1213,7 @@ async function submit(sample){
  sync();const id=++submitEpoch;$('go').disabled=$('sample').disabled=true;
  try{
   if(!await database)throw new Error('기본 관측 자료가 없어요. 페이지를 다시 열어 주세요.');
+  await eventArchives;
   if(id!==submitEpoch)return;
   const p=sample?{day:'2024-05-11',name:'',hm:'',geo:null,nation:'',sample:true}:getProfile();
   const {moment}=localBirth(p,historyData,slots,weather);
@@ -1114,16 +1232,18 @@ function render(){
  const kind=activityClass(sig.sn,sig.median),s=sig.season;
  const r=makeReading(date,person,moment,sig,weather,subject,db||{});
  const sign=seasonName[s]+'의 태양'+(kind==null?'':' · '+types[s][kind]);
+ const {birth,news,forecast}=applyEvents(r,person);
  result={sig,moment,r,sign};
  document.querySelectorAll('#topics button').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.topic)===subject)));
  put('person',person.sample?'예시 · 2024.05.11생':person.name?person.name+'님의 태양 운세':'오늘의 태양 운세');
  put('edit',person.sample?'직접 입력':'정보 수정');
  put('photo',person.sample?'예시 태양 사진':'탄생일 사진 자료실');
  put('token',r.token);put('title',r.title);put('body',busy&&!weather.sn_date?'공개 관측값을 가져오고 있어요.':r.body);
- rows($('advice'),[['오늘의 제안',r.action],['오늘의 귀인',r.guide],['추천 시각',r.slots.map(s=>s.pc+' '+s.name+' · '+s.task).join('\n')+(r.slots.length?'\n기기 시각 기준':'')]]);
+ rows($('advice'),[['오늘의 제안',r.action],['플레어',news.flare],['CME',news.cme],['24시간 전망',forecast?.text],['오늘의 귀인',r.guide],['추천 시각',r.slots.map(s=>s.pc+' '+s.name+' · '+s.task).join('\n')+(r.slots.length?'\n기기 시각 기준':'')]]);
  put('signature',sign);put('trait',kind==null?'흑점수가 집계되지 않아 태양주기만 사용했어요.':themes[s]+' '+ways[kind]);
  drawGlyph($('symbol'),{...sig,kp:moment.kp_at_birth??sig.kp});
- rows($('birthData'),[['태양주기','제'+sig.cycle+'주기 '+phaseName[s]],['흑점수',fmt(sig.sn)], [Number.isFinite(moment.kp_at_birth)?'출생 시각 Kp':'하루 최대 Kp',fmt(moment.kp_at_birth??sig.kp)]]);
+ rows($('birthData'),[['태양주기','제'+sig.cycle+'주기 '+phaseName[s]],['흑점수',fmt(sig.sn)], [Number.isFinite(moment.kp_at_birth)?'출생 시각 Kp':'하루 최대 Kp',fmt(moment.kp_at_birth??sig.kp)],
+  ['탄생일 플레어',eventText('flare',birth.flare)],['탄생일 CME',eventText('cme',birth.cme)]]);
  $('save').disabled=!r.token&&!r.summary.includes('Kp')&&!weather.sn_date;
 }
 
@@ -1143,7 +1263,17 @@ $('credits').onclick=()=>{
  copyLine('실제 태양 사진','첫 화면은 2024년 5월 11일 12:07 UTC의 SDO/AIA 171 Å 관측 사진이에요. 화면에 맞게 색감과 가장자리를 조정했어요. 결과의 원형 문양은 탄생일 자료를 그린 상징입니다.');
  content.append(el('p','Courtesy of NASA/SDO and the AIA, EVE, and HMI science teams.'));
  copyLine('관측 기록과 이용 조건','일 흑점수와 3시간 Kp로 중앙값과 최댓값을 계산합니다. 내장 기록은 2026년 12월 22일까지입니다. 최근 공개 자료를 덧붙이며, 빈 구간은 임의로 채우지 않아요. 비상업적 이용에 한합니다.');
+ copyLine('플레어와 CME','플레어는 1975년 11월 5일부터, CME는 1996년 1월 11일부터 기록이 있어요. 자료가 없는 구간은 제외합니다. 1995년 1월 3일 이전에는 광학 관측의 최대 시각이 쓰인 경우가 있어요. 재처리한 X선 등급은 당시 발표와 다를 수 있습니다.');
+ copyLine('관측과 예보','GOES XRS의 플레어 최대 시각과 SOHO/LASCO 또는 NASA DONKI의 CME 시각을 사용해요. 지구 도달은 NASA 모형 예보이고, 24시간 플레어 전망은 연구용 추정치입니다.');
+ content.append(el('p','SOHO/LASCO CME Catalog v2 · CDAW Data Center (NASA, The Catholic University of America, Naval Research Laboratory). SOHO is a joint ESA/NASA mission.'));
+ content.append(el('p','SSWM/FLAME · 경희대학교 우주환경연구실 · Lim et al. (2025). NASA SDO/HMI SHARP, Stanford JSOC, IAS/MEDOC, LMSAL SolarSoft/HEK, NOAA SWPC GOES/XRS.'));
  const sources=[
+ ['NOAA NCEI · GOES 과거 자료','https://www.ngdc.noaa.gov/stp/space-weather/solar-data/solar-features/solar-flares/x-rays/goes/xrs/'],
+ ['NOAA NCEI · GOES XRS 과학 자료','https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/multi/l2/data/xrsf-l2-flrpt_science/csv/'],
+ ['SOHO/LASCO CME Catalog','https://cdaw.gsfc.nasa.gov/CME_list/'],
+ ['NASA DONKI','https://ccmc.gsfc.nasa.gov/DONKI/'],
+ ['SSWM/FLAME','https://sswl.mgjeon.com/realtime/flame'],
+ ['Lim et al. (2025)','https://doi.org/10.5303/JKAS.2025.58.2.197'],
  ['WDC-SILSO · 벨기에 왕립천문대','https://doi.org/10.24414/qnza-ac80'],
  ['CC BY-NC 4.0','https://creativecommons.org/licenses/by-nc/4.0/'],
  ['GFZ · 지자기 지수','https://doi.org/10.5880/Kp.0001'],
@@ -1163,6 +1293,9 @@ $('why').onclick=()=>{
  const details=el('details');details.append(el('summary','계산 규칙 보기'));
  for(const s of [
  '흑점수는 각각 직전 27일 중앙값보다 높으면 펼치기, 낮으면 다듬기, 같으면 이어가기, 0이면 여백으로 읽어요. 탄생일의 태양주기 단계에 따라 관찰·시작·연결·마무리를 주제로 삼아요.',
+ '탄생일과 오늘의 플레어 최대 X선 세기를 비교해요. 두 배 이상이면 시작, 절반 이하면 다듬기, 그 사이면 건수 차이로 우선순위를 정해요. 한쪽이 비거나 포화된 경우에는 비율을 계산하지 않아요.',
+ 'CME는 두 날의 등록 여부와 오늘의 건수를 봐요. 기록 속도가 1,000 km/s 이상이면 대안 준비, 오늘 지구 도달 예보가 있으면 일정에 여유를 두는 쪽으로 읽어요. 속도만으로 지구 도달을 판단하지 않아요.',
+ '24시간 전망에는 각 활동영역의 예측 확률 중 가장 높은 값을 써요. M 이상이 10% 이상일 때 점검, 그 외 C 이상이 50% 이상일 때 작은 시도, 나머지는 기존 계획 유지로 해석해요. 기준은 재미를 위해 정한 값이에요.',
  '이름 끝에 받침이 있으면 정리, 없으면 제안에 무게를 둬요. 영문 끝은 자음과 모음을 구분해요. Bz가 −2 nT 이하면 상대 의견, +2 nT 이상이면 내 기준, 그 사이면 균형을 중시해요.',
  '이름의 글자와 한글 받침마다 한 박씩, 이름이 없으면 세 박으로 계산해요. 태양풍이 380 km/s 미만이면 한 박에 5분, 500 미만이면 4분, 그 이상이면 3분이에요. X선이 C등급이면 박당 1분, M·X면 2분 줄이고 30분까지만 권해요.',
  'Kp가 5 이상이면 변수에 대비하고, 그 외에는 출생 시각보다 1 이상 높으면 속도 조절, 1 이상 낮으면 새 시도, 차이가 작으면 협력을 권해요. 출생 시각의 Kp가 없으면 최신 값만 써요.',

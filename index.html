@@ -10,8 +10,9 @@
 <title>태양의 답장 · Solar Signature</title>
 <meta name="description" content="태어난 날의 태양과 오늘의 우주환경을 비교해 보는 나만의 태양 운세. 내 브라우저에서 계산해요.">
 <link rel="icon" href="./mark.svg">
-<link rel="stylesheet" href="./theme.css?v=2">
-<script defer src="./app.js?v=2"></script>
+<link rel="stylesheet" href="./theme.css?v=3">
+<script defer src="./sun-events.js?v=3"></script>
+<script defer src="./app.js?v=3"></script>
 </head>
 <body>
 <svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -92,6 +93,7 @@
       <div class="sigHead"><canvas id="symbol" width="320" height="320" aria-hidden="true"></canvas>
       <div><div class="accent">SOLAR SIGNATURE</div><h2 id="signature"></h2></div></div>
       <p id="trait"></p><dl id="birthData"></dl>
+      <button class="link" id="eventBirth" aria-haspopup="dialog">오늘과 태양 활동 비교<svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button>
       <div class="readTools"><button class="link" id="compare">흑점수 비교</button><button class="link" id="photo">탄생일 사진 자료실</button></div>
     </article>
   </div>
@@ -99,6 +101,11 @@
 <section class="weather panel" aria-label="오늘의 우주환경">
   <div class="weatherHead"><h2>오늘의 우주환경</h2><span id="observed" role="status">관측값 확인 중</span><button class="icon" id="refresh" aria-label="공개 관측값 새로고침"><svg><use href="#reload"/></svg></button></div>
   <div class="metrics" id="metrics"></div>
+  <button class="eventStrip" id="eventOpen" aria-haspopup="dialog">
+    <span class="signal"><span><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 10-13h-8z"/></svg>최대 플레어</span><b id="flareToday">확인 중</b></span>
+    <span class="signal"><span><svg viewBox="0 0 24 24"><path d="M3 20a8 8 0 0 0 8-8M2 15q5 0 5-5M4 5c8-2 16 5 15 14M11 3c5 .5 9 5 10 9"/></svg>CME</span><b id="cmeToday">확인 중</b></span>
+    <span class="eventLink"><span id="eventOpenText">기록 보기</span><small id="eventInfo">기기 기준 오늘</small><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></span>
+  </button>
   <p id="weatherWarning" hidden></p>
 </section>
 </main>
