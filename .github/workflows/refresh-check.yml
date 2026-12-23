@@ -1,20 +1,17 @@
 name: Solar refresh check
 on:
-  workflow_run:
-    workflows: ['Solar Signature']
-    branches: [main]
-    types: [completed]
   workflow_dispatch:
+    inputs:
+      upstream:
+        description: Solar Signature run ID (blank for a manual check)
+        required: false
+        type: string
 
 permissions: {}
 
 jobs:
   check:
-    if: >-
-      github.repository == 'coffee77iruk/solar-signature' && github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.head_repository.full_name == github.repository &&
-      (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure')))
+    if: github.repository == 'coffee77iruk/solar-signature' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     environment: solar-refresh-delay
@@ -23,6 +20,7 @@ jobs:
     steps:
       - name: Refresh only if no recent build has run
         env:
+          UPSTREAM: ${{ inputs.upstream }}
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
@@ -33,6 +31,10 @@ jobs:
             if runs=$(gh api "$endpoint/runs?branch=main&per_page=5" --jq '.workflow_runs'); then break; fi
           done
           jq -e 'length > 0' <<<"$runs" >/dev/null
+          if [[ -n "$UPSTREAM" && "$UPSTREAM" != "$(jq -r '.[0].id' <<<"$runs")" ]]; then
+            echo 'A newer build replaced this check.'
+            exit 0
+          fi
           if jq -e 'any(.[]; .status != "completed")' <<<"$runs" >/dev/null; then
             echo 'A build is already active.'
             exit 0
