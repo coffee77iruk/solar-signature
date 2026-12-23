@@ -1,11 +1,12 @@
 name: Solar Signature
+run-name: Solar Signature · ${{ github.event_name }} · ${{ github.actor }}
 on:
   push:
     branches: [main]
-    paths-ignore: ['observations/**', '.github/workflows/solar.yml']
+    paths-ignore: ['observations/**', '.github/workflows/**', 'README.md']
   workflow_dispatch:
   schedule:
-    - cron: '4,19,34,49 * * * *'
+    - cron: '37 * * * *'
 
 permissions: {}
 concurrency:
