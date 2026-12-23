@@ -900,7 +900,8 @@ const database=Promise.all([resource('./history.json'),resource('./intervals.bin
 const catalog=resource('./places.json').then(d=>{db=d;lookup=makePlaceSearch(d);return true}).catch(()=>false);
 // All ages are based on observation times, not on the last successful deployment.
 // Discard expired values before they can affect a reading. Preserve birth history.
-const limits={sn:[48,168],kp:[6,24],speed:[1,12],bz:[1,12],xray:[1,12]};
+const limits={sn:[48,168],kp:[6,24],speed:[1.5,12],bz:[1.5,12],xray:[1.5,12]};
+const lateAfter=90*60000;
 function validSnapshot(w){
  if(!w||typeof w.generated_at!=='string'||!Array.isArray(w.errors)||!Array.isArray(w.cached_keys)||
    !w.errors.every(v=>typeof v==='string')||!w.cached_keys.every(k=>Object.hasOwn(limits,k)))return false;
@@ -929,7 +930,7 @@ function validSnapshot(w){
 function ageReadings(snapshot,now=Date.now()){
  const w={...snapshot,stale:[],expired:[]};
  const generated=Date.parse(w.generated_at);
- w.delayed=!Number.isFinite(generated)||now-generated>45*60000;
+ w.delayed=!Number.isFinite(generated)||now-generated>lateAfter;
  for(const [key,[warn,expire]] of Object.entries(limits)){
   if(w[key]==null)continue;
   const field=key==='sn'?'sn_date':key+'_time',stamp=w[field];
@@ -1081,7 +1082,7 @@ function eventsView(){
  eventToday=SolarEvents.resolve(date,zone,eventBooks,eventFeed,now,true);
  for(const k of ['flare','cme'])put(k+'Today',eventPending&&!eventFeed?'확인 중':eventText(k,eventToday[k]));
  const checked=['flare','cme'].map(k=>eventToday[k]?.through).filter(Number.isFinite);
- const late=checked.some(t=>now-t>45*60000);
+ const late=checked.some(t=>now-t>lateAfter);
  const incomplete=checked.length<2||eventFeed?.cached;
  put('eventInfo',eventPending&&!eventFeed?'목록 확인 중':!checked.length?'목록 미수신':
    eventOffline||late?'목록 갱신 지연':incomplete?'일부 미수신':'기기 기준 오늘');
@@ -1399,7 +1400,7 @@ $('security').onclick=()=>{
 };
 $('credits').onclick=()=>{
  openSheet('출처와 이용 안내');
- copyLine('태양의 답장','GitHub Actions로 15분마다 자료를 갱신하도록 예약했어요. 실제 반영 시각은 관측소와 배포 상황에 따라 달라져요. 흑점수는 최신 관측일, Kp는 3시간 구간의 시작 시각을 표시해요. 자료 시각은 UTC이며 운세 기준일은 기기의 오늘이에요.');
+ copyLine('태양의 답장','매시간 37분에 갱신을 예약하고 실행이 끝난 뒤 2시간 후에 다시 점검해요. 실제 반영 시각은 관측소와 GitHub 상황에 따라 달라져요. 흑점수는 최신 관측일, Kp는 3시간 구간의 시작 시각을 표시해요. 자료 시각은 UTC이며 운세 기준일은 기기의 오늘이에요.');
  copyLine('실제 태양 사진','첫 화면은 2024년 5월 11일 12:07 UTC의 SDO/AIA 171 Å 관측 사진이에요. 화면에 맞게 색감과 가장자리를 조정했어요. 결과의 원형 문양은 탄생일 자료를 그린 상징입니다.');
  content.append(el('p','Courtesy of NASA/SDO and the AIA, EVE, and HMI science teams.'));
  copyLine('관측 기록과 이용 조건','일 흑점수와 3시간 Kp로 중앙값과 최댓값을 계산합니다. 내장 기록은 2026년 12월 22일까지입니다. 최근 공개 자료를 덧붙이며, 빈 구간은 임의로 채우지 않아요. 비상업적 이용에 한합니다.');

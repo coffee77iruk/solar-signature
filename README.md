@@ -6,7 +6,11 @@
 
 ## 관측 자료 갱신
 
-[GitHub Actions](https://github.com/coffee77iruk/solar-signature/actions/workflows/solar.yml)가 매시 4분, 19분, 34분, 49분에 관측 자료를 가져오도록 예약했습니다. GitHub Pages에서 [관측값](https://coffee77iruk.github.io/solar-signature/weather.json), [사건 목록](https://coffee77iruk.github.io/solar-signature/events.json), [연구용 전망](https://coffee77iruk.github.io/solar-signature/forecast.json)을 제공합니다. 수집 또는 배포가 지연되면 오래된 값을 표시하거나 계산에서 제외합니다.
+[Solar Signature](https://github.com/coffee77iruk/solar-signature/actions/workflows/solar.yml)는 매시 37분에 자료 수집과 배포를 예약합니다. GitHub Pages에서 [관측값](https://coffee77iruk.github.io/solar-signature/weather.json), [사건 목록](https://coffee77iruk.github.io/solar-signature/events.json), [연구용 전망](https://coffee77iruk.github.io/solar-signature/forecast.json)을 제공합니다. 새 자료를 받은 지 90분이 지나면 갱신 지연을 표시합니다. 오래된 값은 항목별 유효기간에 따라 제외합니다.
+
+[Solar refresh check](https://github.com/coffee77iruk/solar-signature/actions/workflows/refresh-check.yml)는 기본 브랜치에서 수집 작업이 성공하거나 실패하면 GitHub 환경 `solar-refresh-delay`의 120분 타이머로 점검을 예약합니다. 점검 시 실행 중인 작업과 최근 90분 내에 시작한 작업이 모두 없으면 수집을 한 번 요청합니다. 이때 실행 기록에는 `workflow_dispatch`와 `github-actions[bot]`이 표시됩니다. 최근 세 번이 모두 실패하거나 취소된 경우에는 복구 요청을 멈춥니다. 별도의 서버나 사용자 액세스 토큰을 쓰지 않습니다.
+
+GitHub 일정과 대기 타이머 모두 지연될 수 있습니다. 타이머가 대기 중이면 Actions에 Waiting으로 표시됩니다. 전체 자동 갱신을 중단하려면 두 워크플로를 모두 비활성화합니다. 다시 시작하려면 두 워크플로를 활성화한 뒤 Solar Signature를 한 번 실행합니다.
 
 한국시간으로 하루 중 처음 성공한 배포에서 [관측 기록](observations/)을 한 번 저장합니다. 파일명은 저장일이며, 수집 시점의 최신 관측값과 전날 0시부터 24시까지의 Kp, GOES 플레어 최대 시각, DONKI CME 시작 시각별 기록을 구분합니다. 사건 시각은 UTC입니다. 모델 예측은 관측과 분리합니다. 당일 파일이 있으면 다시 쓰지 않습니다. 자료는 추후 보정되거나 뒤늦게 등록될 수 있습니다.
 
