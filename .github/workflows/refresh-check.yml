@@ -1,0 +1,49 @@
+name: Solar refresh check
+on:
+  workflow_run:
+    workflows: ['Solar Signature']
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    if: >-
+      github.repository == 'coffee77iruk/solar-signature' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: solar-refresh-delay
+    permissions:
+      actions: write
+    steps:
+      - name: Refresh only if no recent build has run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/actions/workflows/solar.yml"
+          for pause in 0 5 15; do
+            sleep "$pause"
+            if runs=$(gh api "$endpoint/runs?branch=main&per_page=5" --jq '.workflow_runs'); then break; fi
+          done
+          jq -e 'length > 0' <<<"$runs" >/dev/null
+          if jq -e 'any(.[]; .status != "completed")' <<<"$runs" >/dev/null; then
+            echo 'A build is already active.'
+            exit 0
+          fi
+          if jq -e 'any(.[]; (.created_at | fromdateiso8601) > now - 5400)' <<<"$runs" >/dev/null; then
+            echo 'An update was started within 90 minutes.'
+            exit 0
+          fi
+          if jq -e 'length >= 3 and all(.[:3][]; .conclusion != "success")' <<<"$runs" >/dev/null; then
+            echo '::error::Stopped after three unsuccessful builds. Inspect Solar Signature.'
+            exit 1
+          fi
+          echo 'Requesting one refresh of main.'
+          gh api --method POST "$endpoint/dispatches" -f ref=main
