@@ -10,9 +10,9 @@
 <title>태양의 답장 · Solar Signature</title>
 <meta name="description" content="태어난 날의 태양과 오늘의 우주환경을 비교해 보는 나만의 태양 운세. 내 브라우저에서 계산해요.">
 <link rel="icon" href="./mark.svg">
-<link rel="stylesheet" href="./theme.css?v=4">
+<link rel="stylesheet" href="./theme.css?v=5">
 <script defer src="./sun-events.js?v=3"></script>
-<script defer src="./app.js?v=5"></script>
+<script defer src="./app.js?v=6"></script>
 </head>
 <body>
 <svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -50,7 +50,7 @@
     <h1>오늘의 <em>태양 운세</em></h1>
     <p class="lead">태어난 날의 태양과 오늘의 우주환경을 비교해요.</p>
     <div class="fields" id="fields">
-      <div class="dateLabel"><label for="date">생년월일</label><span>양력</span><button id="sample" class="link">입력 없이 예시 보기</button></div>
+      <div class="dateLabel"><label for="date">생년월일</label><span>양력</span><button id="sample" class="link">고정 예시 보기</button></div>
       <div class="datebox"><input id="date" autocomplete="off" inputmode="numeric" enterkeyhint="done" placeholder="예) 1999.05.10" maxlength="12" spellcheck="false" aria-required="true">
       <div class="picker"><svg><use href="#calendar"/></svg><input id="calendarDate" type="date" min="1918-01-01" aria-label="달력에서 생일 선택" autocomplete="off" tabindex="0"></div></div>
       <button class="add" id="expand" aria-expanded="false" aria-controls="extra"><svg><use href="#plus"/></svg>맞춤 정보 추가 <small>선택</small><span>별명 · 태어난 시각 · 지역 · 국적</span></button>
@@ -85,7 +85,13 @@
       <div id="topics" role="group" aria-label="운세 종류"><button data-topic="2" aria-pressed="true">일상운</button><button data-topic="1" aria-pressed="false">인연운</button><button data-topic="0" aria-pressed="false">연구운</button></div>
       <div id="text" aria-live="polite">
         <div class="accent" id="token"></div><h2 id="title"></h2><p id="body"></p>
-        <dl id="advice"></dl>
+        <div id="advice">
+          <dl id="personal"></dl>
+          <details id="signals" hidden>
+            <summary id="signalNames" class="link"></summary>
+            <dl id="solarTips"></dl>
+          </details>
+        </div>
       </div>
       <div class="readTools"><button class="link" id="why"><svg><use href="#eye"/></svg>풀이 근거</button><button class="link" id="save"><svg><use href="#down"/></svg>익명 카드</button></div>
     </article>

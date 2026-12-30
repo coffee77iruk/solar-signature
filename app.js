@@ -1,98 +1,259 @@
 'use strict';
 (()=>{
 if (window.self !== window.top) { document.body.replaceChildren(); return; }
-const titles=[
-    ["먼저 손을 내밀 날","펼쳐 둔 것을 다듬는 날","첫걸음을 습관으로 바꿀 날","벌여 둔 일에 여백을 줄 날"],
-    ["공들인 것을 보여 줄 날","작은 차이가 눈에 띄는 날","그간의 수고가 빛나는 날","완벽함을 잠시 내려놓을 날"],
-    ["익숙한 길에서 한 발 더","늘 하던 일에 작은 수정을","한결같음이 힘이 되는 날","하루쯤 건너뛰어도 좋은 날"],
-    ["빈칸에 첫 줄을 쓰는 날","남겨 둔 마음을 들여다볼 날","조용한 리듬을 되찾는 날","비워 둔 자리가 빛나는 날"]
-  ];
-// Rows represent birth cycle phases: observation, initiative, connection, completion.
-// Columns mean expanding, refining, carrying on and leaving space respectively.
-const outlook=[
+// Each row pairs a concrete opportunity with a reason, a small experiment
+// and a way to refine it. Group by solar-cycle phase, then by birthday quarter.
+const scenes=[
  [
-  ["눈에 밟히던 관측 한 건이 새 질문으로 자라기 쉬워요.","다시 들여다본 기록에서 빠뜨린 조건이 보일 수 있어요.","같은 눈금으로 비교할 때 작은 변화가 잘 보여요.","판단을 미룬 빈칸이 다음 관측의 실마리가 돼요."],
-  ["작게 시험해 본 가설을 넓혀 보기 좋은 날이에요.","첫 가설과 맞지 않은 사례가 더 나은 질문을 열어 줘요.","어제 시작한 분석을 같은 조건으로 이어 가기 좋아요.","새 실험은 질문 한 줄만 남겨도 충분해요."],
-  ["다른 분야 동료에게서 의외의 해석을 얻을 수 있어요.","공동 연구에서 서로 다르게 쓰던 용어가 눈에 띄어요.","지난 토론을 이어 가면 공통 관심사가 선명해져요.","말이 뜸한 동료에게 생각할 틈을 주면 뜻밖의 의견을 들을 수 있어요."],
-  ["마무리한 연구를 나누면 후속 연구의 기회가 생길 수 있어요.","결론의 범위를 좁힐수록 결과가 선명해져요.","미뤄 둔 마지막 표 한 장을 채우기 좋은 날이에요.","본론에서 덜어 낸 그림이 다음 연구의 출발점이 될 수 있어요."]
+  ['작은 이상치가','평균에서 벗어난 한 점에 새 질문이 숨어 있어요.','같은 현상이 보이는 다른 날짜를 찾아보세요.','그 시각의 품질 표시부터 확인해 보세요.'],
+  ['비교 기준이','무엇과 견주느냐에 따라 보이지 않던 차이가 드러나요.','다른 기준 모델도 한 그림에 겹쳐 보세요.','두 표본의 관측 조건부터 맞춰 보세요.'],
+  ['동료의 시선이','같은 그림도 서로 다른 곳을 먼저 보게 돼요.','그림만 보여 주고 첫인상을 물어보세요.','해석이 갈린 구간에 표시를 남겨 보세요.'],
+  ['옛 관측 기록이','예전에 지나친 메모가 막힌 분석을 풀어 줘요.','보류했던 사례를 새 자료와 견줘 보세요.','옛 기록의 단위와 시각을 다시 맞춰 보세요.'],
+
+  ['작은 실험이','가장 단순한 설정에서 가설의 윤곽이 잡혀요.','자료 한 건으로 첫 실험을 돌려 보세요.','고정할 조건과 바꿀 조건을 나눠 적어 보세요.'],
+  ['두 번째 시도가','조건을 하나만 바꾸면 결과가 갈린 이유가 보여요.','변수 하나의 범위를 조금 넓혀 보세요.','기준값 근처에서 간격을 좁혀 보세요.'],
+  ['짧은 토론이','해결 과정을 말로 풀다 보면 다음 단계가 보여요.','동료에게 다른 접근법을 하나 물어보세요.','토론에서 합의한 전제를 한 줄로 남겨 보세요.'],
+  ['첫 번째 초안이','쓰다 멈춘 자리가 다음 실험을 알려 줘요.','비어 있는 문단에 질문을 하나 적어 보세요.','근거가 필요한 문장에 표시해 두세요.'],
+
+  ['낯선 관점이','다른 분야의 표현이 익숙한 문제를 새롭게 보여 줘요.','옆 분야에서 같은 문제를 어떻게 부르는지 찾아보세요.','분야마다 뜻이 다른 용어 하나를 풀어 써 보세요.'],
+  ['자료의 접점이','겹치는 관측 구간에서 각 자료의 강점이 드러나요.','두 자료가 겹치는 사례를 하나 더 찾아보세요.','두 자료의 시간 간격을 맞춰 다시 그려 보세요.'],
+  ['함께 그린 그림이','각자 본 특징을 모으면 해석의 빈틈이 보여요.','동료의 결과를 옆 패널에 놓아 보세요.','패널마다 달랐던 눈금을 통일해 보세요.'],
+  ['마지막 질문이','발표 뒤에 받은 질문이 다음 연구의 단서가 돼요.','답하지 못한 질문을 후속 과제로 적어 보세요.','청중이 멈칫한 슬라이드 한 장을 고쳐 보세요.'],
+
+  ['보류한 결과가','본론에서 덜어 낸 결과에도 쓸모가 남아 있어요.','빠진 결과로 후속 연구의 제목을 붙여 보세요.','비슷한 결과를 한 표로 묶어 보세요.'],
+  ['한 장의 표가','숫자를 나란히 놓으면 가장 중요한 차이가 보여요.','비교할 항목 하나를 표에 더해 보세요.','핵심과 먼 열을 접고 표를 읽어 보세요.'],
+  ['짧은 설명이','연구를 처음 듣는 사람의 반응에서 실마리를 얻어요.','전공이 다른 사람에게 결과를 설명해 보세요.','설명에 꼭 필요한 용어만 남겨 보세요.'],
+  ['결론 한 줄이','결과가 뒷받침하는 범위를 짚으면 글에 힘이 실려요.','결론 뒤에 열린 질문 하나를 붙여 보세요.','요약과 본문의 수치가 맞는지 살펴보세요.']
  ],
  [
-  ["스쳐 간 관심사를 기억해 두면 새 대화가 열려요.","지나간 대화에 묻힌 작은 부탁이 눈에 들어와요.","늘 같은 시간에 주고받는 안부가 유난히 반가운 날이에요.","답장을 기다리는 여유도 다정함이 될 수 있어요."],
-  ["막연했던 약속에 날짜를 붙이면 만남이 한결 가까워져요.","처음 건네는 말은 짧을수록 진심이 잘 닿아요.","지난번에 함께 웃었던 이야기가 어색함을 풀어 줄 거예요.","새 인연은 서로의 속도를 알아갈 시간이 필요해요."],
-  ["한자리에 모인 사람들 사이에서 뜻밖의 공통점이 보여요.","여럿이 나눈 이야기에서 한 사람의 마음이 또렷해져요.","함께 지켜 온 작은 습관이 두 사람을 가깝게 해 줘요.","모임 사이에 비워 둔 시간이 소중한 사람을 돌아보게 해요."],
-  ["뒤늦게 전한 고마움이 반가운 재회의 계기가 될 수 있어요.","마음에 남은 대화를 돌아보면 꼭 전하고 싶은 말이 보여요.","작은 약속을 지키는 일이 신뢰를 오래 이어 줘요.","관계의 결론을 잠시 미뤄 두면 마음이 한결 가벼워져요."]
+  ['짧은 안부가','무심코 지나친 근황이 좋은 대화 소재가 돼요.','요즘 가장 즐거운 일이 뭔지 물어보세요.','지난번에 들은 소식의 뒷얘기를 물어보세요.'],
+  ['작은 배려가','평소와 다른 말투에 상대가 바라는 게 담겨 있어요.','가볍게 도울 일이 있는지 물어보세요.','상대가 말을 마칠 때까지 기다려 보세요.'],
+  ['의외의 공통점이','대수롭지 않은 취향 하나로 거리가 좁혀져요.','서로 좋아하는 장소를 하나씩 추천해 보세요.','둘 다 좋아했던 노래를 다시 들어 보세요.'],
+  ['오래된 사진이','잊고 있던 장면을 꺼내면 어색함이 풀려요.','함께 찍은 사진과 짧은 안부를 보내 보세요.','사진 속 하루에서 고마웠던 일을 전해 보세요.'],
+
+  ['가벼운 인사가','마주칠 때마다 망설였던 첫마디가 쉽게 나와요.','먼저 인사하고 짧은 질문을 건네 보세요.','지난 대화에서 반가웠던 말을 전해 보세요.'],
+  ['구체적인 약속이','막연한 다음 만남에 윤곽이 잡히는 때예요.','만나고 싶은 장소를 한 곳 제안해 보세요.','서로 무리 없는 시간을 먼저 맞춰 보세요.'],
+  ['솔직한 제안이','작게 꺼낸 바람에 반가운 답이 돌아올 수 있어요.','둘이 해 보고 싶은 일을 하나 말해 보세요.','상대가 편한 방식을 먼저 물어보세요.'],
+  ['미뤄 둔 답장이','조금 늦어도 기다린 마음에 닿을 수 있어요.','답장 끝에 다음 만남을 제안해 보세요.','길어진 설명을 덜고 진심 한 줄을 남겨 보세요.'],
+
+  ['새로운 얼굴이','익숙한 모임에서 낯선 이야기 하나를 듣게 돼요.','아직 말을 못 나눈 사람에게 인사해 보세요.','조용한 사람도 답하기 쉬운 질문을 골라 보세요.'],
+  ['서로의 취향이','서로 다른 점을 알수록 함께할 일이 늘어나요.','각자 처음 해 보는 것을 하나씩 골라 보세요.','둘 다 편안했던 장소를 다시 찾아보세요.'],
+  ['함께한 시간이','아무 일 없이 나란히 있는 시간도 기억에 남아요.','잠깐 같이 걸을 사람을 불러 보세요.','화면을 내려놓고 눈을 맞춰 보세요.'],
+  ['다정한 한마디가','당연하게 여겼던 수고를 알아주면 마음이 가까워져요.','고마웠던 일을 그 자리에서 말해 보세요.','도움받았던 순간을 구체적으로 짚어 보세요.'],
+
+  ['반가운 기억이','한동안 뜸했던 인연을 다시 잇기 좋은 때예요.','추억의 장소를 핑계로 안부를 물어보세요.','그때 못 했던 감사 인사를 전해 보세요.'],
+  ['차분한 대화가','서운했던 순간을 풀어낼 실마리가 보여요.','다음에는 어떻게 하면 좋을지 함께 정해 보세요.','내가 이해한 게 맞는지 짧게 되물어 보세요.'],
+  ['작은 보답이','받은 마음을 돌려줄 좋은 구실이 생겨요.','먼저 도울 수 있는 일을 제안해 보세요.','상대가 좋아했던 작은 것을 떠올려 보세요.'],
+  ['지킨 약속이','사소한 약속 하나가 오래 가는 믿음을 만들어요.','함께 이어 갈 작은 약속을 정해 보세요.','잊고 있던 부탁 한 가지를 마무리해 보세요.']
  ],
  [
-  ["익숙한 동네에서 그동안 지나쳤던 즐거움을 발견할 수 있어요.","늘 쓰는 물건의 작은 불편 하나를 고치면 하루가 편해져요.","같은 길을 걸어도 어제와 달라진 풍경이 눈에 띌 거예요.","일정표에 비워 둔 한 칸이 반가운 발견으로 이어질 수 있어요."],
-  ["미뤄 온 첫 시도에서 새로운 취향을 발견할 수 있어요.","시작만 해 둔 일에서 한 가지를 고치면 다시 탄력이 붙어요.","어제의 작은 시도가 오늘부터 습관이 되기 쉬워요.","새로 해 보고 싶은 일은 메모만 해 둬도 충분한 날이에요."],
-  ["좋아하는 것을 나누면 같은 취향의 사람을 만나기 쉬워요.","함께 세운 계획에서 작은 불편을 덜어 내기 좋은 날이에요.","함께하던 일상의 작은 약속이 기분 좋은 힘이 돼요.","약속 사이에 잠깐 혼자 보내는 시간이 반가운 날이에요."],
-  ["완성한 것을 보여 주면 다음 기회가 찾아올 수 있어요.","거의 끝낸 일에 마지막 손길을 보태면 마음이 가벼워져요.","미뤄 둔 마지막 한 단계를 끝낼 힘이 붙어요.","쓰지 않는 물건을 덜어 낸 자리에 여유가 생겨요."]
+  ['익숙한 산책길이','매일 지나치던 풍경에 눈길을 끄는 게 있어요.','평소 안 가던 골목으로 한 번 돌아가 보세요.','늘 걷던 길에서 좋아하는 풍경을 하나 찍어 보세요.'],
+  ['작은 정리가','늘 손이 가는 자리에서 시간을 아낄 수 있어요.','자주 쓰는 물건의 자리를 바꿔 보세요.','책상 위에 오늘 쓸 것만 남겨 보세요.'],
+  ['이웃의 추천이','가까운 곳에서 나만 몰랐던 즐거움을 발견해요.','동네에서 가 볼 만한 곳을 물어보세요.','추천받고 미뤄 둔 곳을 한 군데 골라 보세요.'],
+  ['오래된 메모가','지금이라서 해 볼 만한 일이 기록 속에 있어요.','예전 메모에서 한 가지를 오늘 일정에 넣어 보세요.','아직도 끌리는 문장에 밑줄을 그어 보세요.'],
+
+  ['첫 시도가','궁금해만 하던 일이 의외로 잘 맞을 수 있어요.','눈여겨보던 취미 수업을 찾아보세요.','집에 있는 도구로 가장 쉬운 단계만 해 보세요.'],
+  ['아주 작은 습관이','매일 하는 일 뒤에 붙인 행동이 오래 남아요.','물 한 잔을 마신 뒤 기지개를 켜 보세요.','자주 잊는 일을 눈에 띄는 곳에 적어 두세요.'],
+  ['뜻밖의 동행이','혼자 미루던 일도 누군가와 시작하면 쉬워져요.','같이 장을 보거나 산책할 사람을 찾아보세요.','함께할 일에서 각자 맡을 몫을 정해 보세요.'],
+  ['작은 마무리가','미완성으로 남은 일이 생각보다 금방 풀려요.','작은 일 하나를 끝내고 다음 단계를 적어 보세요.','하다 만 일에서 마지막 한 단계만 처리해 보세요.'],
+
+  ['새로운 취향이','누군가 좋아하는 것에 내 마음도 움직여요.','친구가 추천한 노래를 한 곡 들어 보세요.','저장해 둔 목록에서 다시 듣고 싶은 곡을 골라 보세요.'],
+  ['함께한 한 끼가','식탁에서 나눈 이야기가 기분 좋은 계획으로 이어져요.','서로 좋아하는 메뉴를 하나씩 골라 보세요.','함께 먹기 편한 시간부터 맞춰 보세요.'],
+  ['작은 나눔이','내게 남는 것이 누군가에겐 꼭 필요한 물건일 수 있어요.','좋아하는 책을 빌려주고 싶은 사람을 떠올려 보세요.','빌린 물건을 챙겨 짧은 인사와 함께 돌려주세요.'],
+  ['비워 둔 시간이','약속 사이의 짧은 틈에 마음이 한결 가벼워져요.','약속 장소 근처에서 잠깐 들를 곳을 찾아보세요.','두 일정 사이에 쉬는 시간을 남겨 보세요.'],
+
+  ['잊었던 물건이','서랍 한쪽에서 다시 쓸 만한 물건이 눈에 띄어요.','한동안 안 쓰던 물건에 새 쓰임을 찾아보세요.','서랍 한 칸에서 남길 물건부터 골라 보세요.'],
+  ['가벼운 손질이','작은 불편이 사라지면 하루가 훨씬 수월해져요.','자주 쓰는 앱 하나를 손닿는 곳으로 옮겨 보세요.','자꾸 신경 쓰이던 알림 하나를 꺼 보세요.'],
+  ['공들인 결과가','혼자 간직한 것을 보여 줄 좋은 기회가 생겨요.','최근 완성한 것을 가까운 사람에게 보여 주세요.','누군가에게 보여 주고 싶은 부분만 골라 보세요.'],
+  ['하루의 기록이','오늘 남길 한 줄에서 내일의 할 일이 선명해져요.','내일 기대되는 일 하나를 달력에 적어 보세요.','오늘 잘한 일을 한 줄로 남겨 보세요.']
  ]
 ];
 
-;
-const actionByTopic = [
-  {
-    open: {
-      south: "어느 문장이 어려웠는지 묻고 그 대목을 다듬어 보세요.",
-      north: "내가 맡을 수 있는 분량부터 제안해 보세요.",
-      middle: "서로 초안을 한 쪽씩 읽어 주자고 제안해 보세요.",
-      missing: "발표 첫머리에 던질 질문 하나를 골라 보세요."
-    },
-    closed: {
-      south: "결론을 한 줄로 적고 동료의 반응을 보며 다듬어 보세요.",
-      north: "주장을 한 줄로 적고 근거가 부족한 말은 덜어 내세요.",
-      middle: "두 사람의 의견을 한 줄씩 정리해 나란히 놓아 보세요.",
-      missing: "긴 원고의 요지를 세 문장으로 추려 보세요."
-    },
-    neutral: {
-      south: "동료가 헷갈려 한 표현을 쉬운 말로 바꿔 보세요.",
-      north: "원고에 집중할 시간만큼은 알림을 꺼 두세요.",
-      middle: "동료의 글에서 좋은 점과 아쉬운 점을 하나씩 짚어 주세요.",
-      missing: "참고할 글에서 마음에 든 구절에 밑줄을 그어 보세요."
-    }
-  },
-  {
-    open: {
-      south: "어디서 만나면 편할지 묻고 약속 장소를 조정해 보세요.",
-      north: "내가 편한 시간에 잠깐 통화하자고 제안해 보세요.",
-      middle: "서로 듣고 싶은 노래를 한 곡씩 고르자고 해 보세요.",
-      missing: "요즘 무슨 재미로 지내는지 먼저 물어보세요."
-    },
-    closed: {
-      south: "들은 얘기를 요약해 들려주고 오해한 부분을 바로잡아 보세요.",
-      north: "내 뜻을 한 줄로 정리하고 무리한 부탁은 정중히 거절하세요.",
-      middle: "둘이 바라는 걸 하나씩 짚고 공통점을 찾아보세요.",
-      missing: "전하고 싶은 마음을 한 문장으로 적어 보세요."
-    },
-    neutral: {
-      south: "상대의 표정을 살피며 말하는 속도를 맞춰 보세요.",
-      north: "답하기 곤란한 말에는 생각할 시간을 달라고 해 보세요.",
-      middle: "친구의 근황을 듣고 내 소식도 하나 들려주세요.",
-      missing: "오랜 친구에게 함께 웃었던 사진 한 장을 보내 보세요."
-    }
-  },
-  {
-    open: {
-      south: "먹고 싶은 걸 묻고 답에 맞춰 장볼 목록을 바꿔 보세요.",
-      north: "내 예산에 맞는 식당을 먼저 제안해 보세요.",
-      middle: "집안일을 하나씩 골라 나눠 하자고 제안해 보세요.",
-      missing: "이웃에게 동네 산책길을 추천해 달라고 해 보세요."
-    },
-    closed: {
-      south: "나들이 일정을 간추린 뒤 일행의 의견에 맞춰 고쳐 보세요.",
-      north: "할 일을 세 가지로 추리고 쉴 시간부터 남겨 두세요.",
-      middle: "할 일을 추려 바쁜 날과 한가한 날에 고루 나눠 보세요.",
-      missing: "밀린 집안일을 세 줄로 정리해 냉장고에 붙여 보세요."
-    },
-    neutral: {
-      south: "함께 걷는 사람의 보폭에 맞춰 걸음을 조절해 보세요.",
-      north: "달력에 혼자 쉬고 싶은 시간을 먼저 표시해 두세요.",
-      middle: "일정표에 일할 시간과 쉴 시간을 나란히 적어 보세요.",
-      missing: "가방에서 안 쓰는 물건 하나를 꺼내 제자리에 놓아 보세요."
-    }
-  }
+// Symbolic interpretation only. Each branch has a named, inspectable input.
+function birthdayQuarter(day,birth){
+ const year=+day.slice(0,4);
+ const anniversary=y=>{
+  const stamp=Date.UTC(y,+birth.slice(5,7)-1,+birth.slice(8));
+  return birth.slice(5)==='02-29'&&new Date(stamp).getUTCMonth()===2?stamp-86400000:stamp;
+ };
+ const at=Date.parse(day+'T00:00:00Z');
+ const y=at<anniversary(year)?year-1:year;
+ return Math.floor(4*(at-anniversary(y))/(anniversary(y+1)-anniversary(y)));
+}
+function solarPattern(series){
+ if(series?.length!==28||!Number.isFinite(series[27]))return {};
+ const prior=series.slice(0,27),v=series[27];
+ // Midranks ensure that 28 identical measurements (including zero) are neutral.
+ const rank=prior.every(Number.isFinite)?
+   prior.reduce((n,x)=>n+(x<v?1:x===v ? .5 : 0),0)*100/27:null;
+ const tail=series.slice(-6);
+ if(!tail.every(Number.isFinite))return {rank};
+ const slope=(tail[5]+tail[4]+tail[3]-tail[2]-tail[1]-tail[0])/3;
+ return {rank,slope,trend:slope>=5?1:slope<=-5?-1:0};
+}
+// Initial articulation, vowel balance, syllable endings and length have
+// separate roles. An unsupported script never gets a guessed pronunciation.
+function nameSounds(letters){
+ const plain=c=>c.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+ const initials=letters.map(c=>plain(c)[0]||'');
+ const classify=first=>['ᄀᄁᄃᄄᄇᄈᄏᄐᄑgbkdptcq','ᄉᄊᄌᄍᄎᄒsjzhfxv','ᄂᄆnm','ᄅrl','ᄋaeiouyw'].findIndex(set=>first&&set.includes(first));
+ const onset=classify(initials[0]);
+ const endSound=classify(initials.at(-1));
+ const sharp='ᄌᄍᄎj'.includes(initials.at(-1)||' ');
+ const last=letters.at(-1)||'';
+ const vowel=plain(last)[/[가-힣]/u.test(last)?1:0];
+ const rounded=!!vowel&&'ᅩᅭᅮᅲᅬᅱou'.includes(vowel);
+ const middle=classify(initials[Math.floor(initials.length/2)]);
+ let out=0,inside=0,flat=0;
+ for(const c of letters){
+   const vowel=plain(c)[/[가-힣]/u.test(c)?1:0];
+   if(vowel&&'ᅡᅢᅣᅤᅩᅪᅫᅬᅭao'.includes(vowel))out++;
+   else if(vowel&&'ᅥᅦᅧᅨᅮᅯᅰᅱᅲeu'.includes(vowel))inside++;
+   else if(vowel&&'ᅳᅴᅵiy'.includes(vowel))flat++;
+ }
+ return {onset,endSound,middle,sharp,rounded,out,inside,balance:out+inside+flat?Math.sign(out-inside):null};
+}
+
+const endings=[
+ ['부담을 덜어 주는 날','빈틈을 메우는 날','위로가 되는 날','쉼표가 되는 날','여유를 주는 날'],
+ ['실마리가 되는 날','생각을 정리해 주는 날','마음을 녹이는 날','흐름을 바꾸는 날','시야를 맑게 하는 날'],
+ ['힘이 되는 날','기준이 되는 날','마음을 잇는 날','리듬을 되찾아 주는 날','빛나는 날'],
+ ['물꼬를 트는 날','힌트를 주는 날','대화를 여는 날','변화를 부르는 날','시야를 넓혀 주는 날'],
+ ['기회를 여는 날','해답이 되는 날','인연을 넓혀 주는 날','전환점이 되는 날','새 길을 여는 날']
 ];
+const approach={
+ south:['상대의 말을 끝까지 들으면 방향이 잡혀요.','두 의견의 접점부터 찾으면 일이 풀려요.','먼저 물어보고 답에 맞춰 움직이면 좋아요.'],
+ middle:['혼자 생각을 정리한 뒤 나누면 뜻이 잘 통해요.','서로 한 번씩 주고받을 때 호흡이 맞아요.','가볍게 제안하고 반응을 살피면 기회가 보여요.'],
+ north:['내가 편안한 선을 정해 두면 선택이 쉬워져요.','꼭 지키고 싶은 한 가지를 기준으로 삼아요.','먼저 원하는 방향을 밝히면 일이 빨라져요.'],
+ missing:['조용히 생각할 때 좋은 수가 떠올라요.','두 가지 생각을 나란히 놓으면 길이 보여요.','생각을 말로 꺼낼 때 다음 수가 보여요.']
+};
+// Compare the change of the two three-day means, then look at flares.
+// A calmer or more active Sun can call for different next steps even within
+// the same birth season.
+const tempo=[
+ ['계획을 줄이면 그동안 놓친 부분이 보여요.','힘을 빼고 한 가지에만 시간을 써도 충분해요.','기다리던 소식도 천천히 살펴볼 때예요.'],
+ ['고치고 싶던 한 부분이 또렷해져요.','속도를 살짝 늦추면 선택이 수월해져요.','새 제안은 작게 받아들여야 오래 가요.'],
+ ['익숙한 방식에서 군더더기가 눈에 띄어요.','평소 편했던 순서를 지키면 일이 잘 풀려요.','늘 하던 일에 새 재미를 더하기 좋아요.'],
+ ['한 번 더 손보면 금방 탄력이 붙어요.','망설이던 일에 조금씩 속도가 붙어요.','먼저 움직인 쪽에 반가운 답이 돌아와요.'],
+ ['빠르게 훑고 한 곳만 골라 힘을 실어 보세요.','작은 계기 하나로 막혔던 일이 풀릴 수 있어요.','생각에 그쳤던 일을 시작할 기회가 찾아와요.']
+];
+const followUp=[
+ ['생각난 방법을 바로 써 봐요.','끝낼 지점을 먼저 정해 두세요.','첫 단계를 작게 쪼개 보세요.'],
+ ['궁금한 점 하나를 말로 꺼내 보세요.','마지막에 한 번만 더 살펴보세요.','빠진 것이 없는지 차분히 짚어 보세요.'],
+ ['도움이 될 사람을 떠올려 보세요.','기억에 남는 느낌을 한 단어로 적어 보세요.','상대의 반응을 기다려 보세요.'],
+ ['다음에 이어 갈 한 가지도 골라 두세요.','중간에 한 번 쉬어 가세요.','막히면 잠깐 자리를 바꿔 보세요.'],
+ ['다른 방법도 하나 열어 두세요.','마지막 선택은 천천히 해도 좋아요.','생각할 여유를 조금 남겨 두세요.'],
+ ['처음 떠오른 질문부터 꺼내 보세요.','결정한 내용을 한 줄로 남겨 보세요.','가장 중요한 한 가지만 짚어 보세요.']
+];
+// A day's change and the mean absolute day-to-day change answer
+// different questions: which step to begin with and how long to spend on it.
+function dailyVariation(values){
+ if(values?.length!==28||!values.every(Number.isFinite))return null;
+ const changes=values.slice(1).map((v,i)=>v-values[i]);
+ return {daily:changes.at(-1),average:changes.reduce((n,v)=>n+Math.abs(v),0)/27};
+}
+const firstSteps=[
+ ['가정 확인','자료 점검','기준 설정','가설 세우기','사례 탐색'],
+ ['마음 정리','안부 묻기','공통점 찾기','말 건네기','제안하기'],
+ ['우선순위 정하기','준비하기','계획 짜기','가볍게 시작','새 방법 시도']
+];
+const lastSteps=[
+ ['재검토','요약하기','비교하기','의견 듣기','추가 분석'],
+ ['경청하기','마음 전하기','대화 이어가기','의견 맞추기','다음 약속'],
+ ['한 번 더 확인','마무리','그대로 이어가기','함께하기','한 걸음 더']
+];
+function timePlan(r,sig,w,topic,notes){
+ const a=dailyVariation(sig.series),b=dailyVariation(w.sn_series);
+ const {duration,events,kp}=r.rule;
+ if(!a||!b||duration==null||duration<2)return '';
+ const delta=b.daily-a.daily;
+ const start=delta<=-20?0:delta<-5?1:delta<=5?2:delta<20?3:4;
+ const flareStep=({up:4,burst:4,rest:1,down:0,fewer:1,multiple:3,match:2})[events.flare];
+ const finish=flareStep??
+   ({rising:0,active:0,falling:4,steady:2,social:3})[kp]??2;
+ // Larger recent fluctuations reserve more preparation time. Smooth the
+ // fraction for two very quiet intervals, and leave at least one minute per step.
+ const share=(b.average+1)/(a.average+b.average+2);
+ const minutes=Math.max(1,Math.min(duration-1,Math.round(duration*share)));
+ const first=firstSteps[topic][start],last=lastSteps[topic][finish];
+ const signed=v=>(v>0?'+':'')+Number(v.toFixed(1));
+ notes.push(['시간 배분','전날 대비 흑점수 '+signed(a.daily)+' → '+signed(b.daily)+' · '+first+
+   '\n27일간 평균 변동 폭 '+Number(a.average.toFixed(1))+' → '+Number(b.average.toFixed(1))+
+   ' · 첫 단계 '+Math.round(share*100)+'%\n'+(flareStep!=null?'플레어':kp?'Kp':'기본')+' 흐름 → '+last]);
+ return first+' '+minutes+'분 · '+last+' '+(duration-minutes)+'분';
+}
+function personalize(r,day,sig,w,topic){
+ const {name,solar,kp,field,events,unit}=r.rule;
+ const finite=Number.isFinite;
+ if(![w.sn,w.kp,w.speed,w.bz].some(finite)&&!r.rule.x)return;
+ const birth=solarPattern(sig.series),now=solarPattern(w.sn_series);
+ const complete=finite(birth.rank)&&finite(now.rank);
+ const gap=complete?now.rank-birth.rank:null;
+ const motion=finite(birth.trend)&&finite(now.trend);
+ const change=motion?now.trend-birth.trend:0;
+ const flare=({up:1,burst:1,down:-1,rest:-1,fewer:-1})[events.flare]||0;
+ const geo=({rising:-1,falling:1,active:-1})[kp]||0;
+ // A one-quartile shift counts as one step. Smaller changes in momentum,
+ // flare activity and geomagnetic activity count as half steps.
+ const score=(complete?gap/25:0)+(change+flare+geo)/2;
+ const drive=score<=-1.5?0:score<-.5?1:score<=.5?2:score<1.5?3:4;
+ const quarter=birthdayQuarter(day,sig.day);
+ const stage=Math.min(3,Math.max(0,quarter+(birth.trend||0)));
+ const target=name.sharp?3:[1,3,2,0,0][name.onset];
+ const step=target==null?stage:stage+Math.sign(target-stage);
+ const [focus,meaning,expand,refine]=scenes[topic][sig.season*4+step];
+ const {phase,origin,reference}=solar;
+ const useMiddle=name.rounded&&name.shape==='open'&&name.middle>=0;
+ const lens=useMiddle?name.middle:name.onset>=0?name.onset:
+   phase?(phase.kind==='day'?(phase.fraction<.5?0:3):(phase.fraction<.5?1:4)):
+   ({rising:1,falling:0,active:4,steady:2,quiet:4,social:2})[kp]??3;
+ const expandFirst=score>0||score===0&&(now.trend>0||name.shape==='open');
+ r.title=focus+' '+endings[drive][lens];
+ const gain=motion?now.slope-birth.slope:null;
+ const speed=gain<=-25?0:gain<-5?1:gain<=5?2:gain<25?3:4;
+ const angle=name.balance!=null?approach[field][name.balance+1]:
+   motion?tempo[speed][flare+1]:field!=='missing'?approach[field][1]:'';
+ r.body=[meaning,angle].filter(Boolean).join(' ');
+ const emphasis=name.sharp?5:name.shape==='closed'?name.endSound:name.middle;
+ const next=emphasis>=0?followUp[emphasis][name.shape==='closed'?1:name.rounded?2:0]:'';
+ r.cardAction=[expandFirst?expand:refine,next].filter(Boolean).join(' ');
+ r.action=r.cardAction;
+ const scene=['탐색','연습','교류','결실'];
+ const slope=t=>!finite(t.trend)?'자료 부족':(['하락','유지','상승'][t.trend+1]+' ('+(t.slope>0?'+':'')+Number(t.slope.toFixed(1))+')');
+ const rank=t=>finite(t.rank)?Number(t.rank.toFixed(1))+'%':'자료 부족';
+ const label=['덜어내기','다듬기','균형 잡기','넓히기','도전하기'][drive];
+ const direction=['실행','점검','공감','전환','여유'][lens];
+ const why=[
+   ['오늘의 주제',phaseName[sig.season]+' · 생일 이후 '+(quarter+1)+'번째 분기 → '+scene[stage]+(step!==stage?' → 이름 반영 후 '+scene[step]:'')+'\n탄생일 흑점수 흐름 '+slope(birth)+' · 최신 '+slope(now)],
+   ['27일 내 위치','탄생일 '+rank(birth)+' → 최신 '+rank(now)+(complete?' · '+(gap>0?'+':'')+Number(gap.toFixed(1))+'%p':'')],
+   ['오늘의 방향','흑점 위치 '+Number((complete?gap/25:0).toFixed(2))+' · 추세 '+change/2+' · 플레어 '+flare/2+' · Kp '+geo/2+'\n합계 '+Number(score.toFixed(2))+' → '+label+' · '+(expandFirst?'시도':'정리')],
+   ['표현 방식',(useMiddle?'가운데 글자의 첫소리':name.onset>=0?'이름 첫소리':phase?'탄생 시점의 낮과 밤':kp?'Kp 흐름':'기본값')+' → '+direction+
+    (name.balance!=null?'\n바깥 모음 '+name.out+' · 안쪽 모음 '+name.inside+' → '+['생각 먼저','주고받기','말 먼저'][name.balance+1]:'')]
+ ];
+ if(name.balance==null&&motion)why.push(['오늘의 속도','3일 평균 변화량 차이 '+Number(gain.toFixed(1))+' · '+['여유','감속','유지','가속','활기'][speed]+' · '+['다듬기','기본','시작'][flare+1]]);
+ if(emphasis>=0)why.push(['한 걸음 더',(name.sharp||name.shape==='closed'?'끝 글자':'가운데 글자')+'의 첫소리 → '+['실행','점검','공감','전환','여유','핵심 짚기'][emphasis]+(name.rounded&&name.shape==='open'?' · 둥근 모음으로 마침':'')]);
+ const pause=['arrival','fast','again','several'].includes(events.cme);
+ const forecast=events.pace==='fast'||events.attention==='one'||events.attention==='break'||['교차 점검','일정 여유','확인 후 결정'].includes(events.forecast);
+ if(unit!=null){
+   const bonus=complete?Math.round(6*(1-Math.abs(gap)/100)):0;
+   const cost=(pause?2:0)+(forecast?1:0);
+   const minutes=Math.max(1,Math.min(30,name.beats*unit+bonus-cost));
+   r.rule.duration=minutes;
+   why.push(['집중 조정','흑점 위치 유사도 +'+bonus+'분 · CME −'+(pause?2:0)+'분 · 모델 전망 −'+(forecast?1:0)+'분 → '+minutes+'분']);
+ }
+ r.token=[label,direction,r.rule.duration!=null?'집중 '+r.rule.duration+'분':''].filter(Boolean).join(' · ');
+ const plan=timePlan(r,sig,w,topic,why);
+ if(plan){
+   r.action+='\n'+plan;
+   r.cardPlan=plan;
+ }
+ // Clock readings are device-local. They never go to the anonymous card.
+ if(origin||reference){
+   const times=r.slots.map(s=>s.pc+' '+s.task);
+   r.action+='\n기기 시각   '+times.join(' / ');
+ }
+ r.notes.unshift(...why);
+}
 
 const guideByTopic = [
   {
@@ -120,10 +281,6 @@ const guideByTopic = [
     social: "무거운 짐을 함께 들어 주는 사람"
   }
 ];
-
-function namedAction(topic, shape, field) {
-  return actionByTopic[topic][shape][field];
-}
 
 function kpGuide(topic, kind) {
   return guideByTopic[topic][kind];
@@ -280,10 +437,10 @@ function namePattern(text){
      ending=shape==="closed"?"영문 자음으로 끝남":"영문 모음으로 끝남";
    }
  }
- return {shape,ending,letters:letters.length,closures,beats:letters.length?letters.length+closures:3};
+ return {...nameSounds(letters),shape,ending,letters:letters.length,closures,beats:letters.length?letters.length+closures:3};
 }
 function activityClass(n,median){
- // Matched order for types[], titles[][] and the four labelled columns of outlook.
+ // Matches the four columns of the signature types.
  if(!Number.isFinite(n))return null;
  if(n===0)return 3;
  if(!Number.isFinite(median))return null;
@@ -305,7 +462,10 @@ function makeReading(day,person,clock,natal,w,subject,locations){
  const name=namePattern(person.name);
  const b=activityClass(natal.sn,natal.median),d=activityClass(w.sn,w.median);
  const field=!finite(w.bz)?"missing":w.bz<=-2?"south":w.bz>=2?"north":"middle";
- const kp=magneticGuide(w.kp,clock.kp_at_birth);
+ const withHour=finite(clock.kp_at_birth);
+ const daily=!withHour&&finite(natal.kp)&&finite(w.kp_max)&&finite(w.kp);
+ const currentKp=daily?w.kp_max:w.kp, natalKp=daily?natal.kp:clock.kp_at_birth;
+ const kp=magneticGuide(currentKp,natalKp);
  const x=/^[ABCMX]/.test(w.xray||"")?w.xray[0]:"";
  const wind=!finite(w.speed)?null:w.speed<380?5:w.speed<500?4:3;
  const cost=x==="M"||x==="X"?2:x==="C"?1:0;
@@ -314,30 +474,26 @@ function makeReading(day,person,clock,natal,w,subject,locations){
  const high=x==="M"||x==="X"||kp==="active";
  const guide=kp?kpGuide(subject,kp):"";
  const relation={rising:"속도 조절",falling:"새로운 제안",steady:"호흡 맞추기",active:"변수 대비",quiet:"집중",social:"협력"}[kp];
- const style={closed:"정리 먼저",open:"제안 먼저",neutral:""}[name.shape];
+ const style={closed:"정리형",open:"제안형",neutral:""}[name.shape];
  const fieldGoal={south:"의견 반영",north:"우선순위 정하기",middle:"균형 맞추기",missing:""}[field];
  const seen=[w.sn,w.kp,w.speed,w.bz].some(finite)||!!x;
- const title=d!=null?(b==null?["가능성을 펼칠 날","작은 차이를 살필 날","흐름을 이어 갈 날","여백을 남길 날"][d]:titles[b][d]):
-   kp?{active:"예상 밖의 일에 대비할 날",rising:"잠시 속도를 늦출 날",falling:"다른 길을 걸어 볼 날",steady:"호흡을 맞출 날",quiet:"한 가지에 집중할 날",social:"함께할 일을 찾을 날"}[kp]:
-   seen?"받은 관측으로 읽은 오늘":"오늘의 관측을 기다리고 있어요";
- const body=d!=null?outlook[subject][natal.season][d]:
-   seen?"흑점수 비교는 잠시 보류하고, 받은 자료만 반영했어요.":"우주환경 자료가 없어요. 연결을 확인하고 새로고침해 주세요.";
- const token=seen?[style||fieldGoal||relation||(d==null?"":tone[d]),duration!=null?"집중 "+duration+"분":x?high?"짧게 점검":x==="C"?"나눠서 진행":"평소 흐름":""].filter(Boolean).join("   ·   "):"";
- const action=seen&&(field!=="missing"||name.shape!=="neutral")?namedAction(subject,name.shape,field):"";
+ const title="오늘의 관측을 기다리고 있어요";
+ const body="우주환경 자료가 없어요. 연결을 확인하고 새로고침해 주세요.";
+ const action="",token="";
  const notes=[];
  const diffText=(n,m)=>!finite(n)?"자료 없음":n===0?"0 → 여백":!finite(m)?num(n)+" · 중앙값 없음":num(n)+(n>m?" > ":n<m?" < ":" = ")+num(m)+" → "+tone[activityClass(n,m)];
  notes.push(["흑점수", "탄생일 "+diffText(natal.sn,natal.median)+"\n최신일 "+diffText(w.sn,w.median)]);
  if(d!=null)notes.push([["연구운","인연운","일상운"][subject],["극소기","상승기","극대기","하강기"][natal.season]+"에서 태어남 → "+stages[natal.season]+" × "+tone[d]]);
  if(seen){
-   notes.push(["오늘의 제안",[name.ending+(style?" → "+style:""),fieldGoal?"Bz "+num(w.bz)+" nT → "+fieldGoal:"Bz 미수신"].join("\n")]);
+   notes.push(["끝소리와 Bz",[name.ending+(style?" → "+style:""),fieldGoal?"Bz "+num(w.bz)+" nT → "+fieldGoal:"Bz 미수신"].join("\n")]);
    if(duration!=null){
      const beats=name.letters?name.letters+"글자 + 받침 "+name.closures+"개 = "+name.beats+"박":"이름 없이 기본 3박";
      const change=x?"X선 "+w.xray+(cost?"로 "+cost+"분 단축":"로 유지"):"X선 미수신 · 단축 없음";
-     notes.push(["집중 시간",beats+"\n태양풍 "+num(w.speed)+" km/s → 박당 "+wind+"분 · "+change+"\n"+name.beats+"박 × "+unit+"분 = "+name.beats*unit+"분"+(name.beats*unit>30?" → 상한 30분":"")]);
+     notes.push(["기본 시간",beats+"\n태양풍 "+num(w.speed)+" km/s → 박당 "+wind+"분 · "+change+"\n"+name.beats+"박 × "+unit+"분 = "+name.beats*unit+"분"]);
    }else notes.push(["집중 시간","태양풍 속도 미수신으로 계산 보류"+(x?" · X선 "+w.xray:"")]);
  }
  if(kp){
-   const pair=finite(clock.kp_at_birth)?"출생 시각 "+num(clock.kp_at_birth)+" → 최신 "+num(w.kp):"최신 "+num(w.kp)+"만 사용";
+   const pair=daily?"탄생일 최대 "+num(natalKp)+" → 최신일 현재까지 최대 "+num(currentKp)+" (UTC)":withHour?"출생 시각 "+num(clock.kp_at_birth)+" → 최신 "+num(w.kp):"최신 "+num(w.kp)+"만 사용";
    notes.push(["귀인", "Kp "+pair+" · "+relation]);
  }
  const solar=solarClock(day,person,clock,locations),slots=[];
@@ -365,7 +521,7 @@ function makeReading(day,person,clock,natal,w,subject,locations){
  const why=[];
  if(d!=null)why.push("흑점수  "+(b==null?"":tone[b]+" → ")+tone[d]);
  else if(seen)why.push("흑점수 비교 보류");
- if(kp)why.push("Kp  "+(finite(clock.kp_at_birth)?num(clock.kp_at_birth)+" → ":"")+num(w.kp));
+ if(kp)why.push("Kp  "+(finite(natalKp)?num(natalKp)+" → ":"")+num(currentKp));
  if(!seen)why.push("관측 자료 미수신");
  const times=slots.map(s=>s.pc+" "+s.name+" · "+s.task).join("　/　");
  return {title,body,action,token,guide,slots,times,notes,summary:why.join("　 | 　"),
@@ -1107,7 +1263,7 @@ function applyEvents(r,p){
  const birth=SolarEvents.resolve(p.day,p.geo?.zone||'UTC',eventBooks,eventFeed);
  const news=SolarEvents.compare(birth,eventToday,subject);
  const forecast=modelView(outlook24,subject,birth);
- if(news.title)r.title=news.title;
+ // Shared alerts inform timing and never replace a personal headline.
  r.notes.push(...news.notes);
  if(forecast.solar)r.notes.push(['24시간 전망',forecast.solar.note]);
  if(forecast.space)r.notes.push(['남은 시간',forecast.space.note]);
@@ -1325,7 +1481,8 @@ function picker(id){
 const city=picker('city'),nation=picker('nation');
 function clearResult(){
  person=null;result=null;put('eventOpenText','기록 보기');
- for(const id of ['person','token','title','body','signature','trait','birthData','advice'])$(id).replaceChildren();
+ $('signals').open=false;
+ for(const id of ['person','token','title','body','signature','trait','birthData','personal','signalNames','solarTips'])$(id).replaceChildren();
  $('symbol').width=320;$('results').hidden=true;
 }
 function clearAll(){
@@ -1374,13 +1531,22 @@ function render(){
  const r=makeReading(date,person,moment,sig,weather,subject,db||{});
  const sign=seasonName[s]+'의 태양'+(kind==null?'':' · '+types[s][kind]);
  const {birth,news,forecast}=applyEvents(r,person);
+ personalize(r,date,sig,weather,subject);
  result={sig,moment,r,sign};
  document.querySelectorAll('#topics button').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.topic)===subject)));
  put('person',person.sample?'예시 · 2024.05.11생':person.name?person.name+'님의 태양 운세':'오늘의 태양 운세');
  put('edit',person.sample?'직접 입력':'정보 수정');
  put('photo',person.sample?'예시 태양 사진':'탄생일 사진 자료실');
  put('token',r.token);put('title',r.title);put('body',busy&&!weather.sn_date?'공개 관측값을 가져오고 있어요.':r.body);
- rows($('advice'),[['오늘의 제안',r.action],['플레어',news.flare],['CME',news.cme],['24시간 전망',forecast.solar?.text],['남은 시간',forecast.space?.text],['오늘의 귀인',r.guide],['추천 시각',r.slots.map(s=>s.pc+' '+s.name+' · '+s.task).join('\n')+(r.slots.length?'\n기기 시각 기준':'')]]);
+ rows($('personal'),[['오늘의 제안',r.action],['오늘의 귀인',r.guide]]);
+ if(r.action){
+   const dd=$('personal').firstElementChild?.nextElementSibling;
+   if(dd)dd.replaceChildren(...r.action.split('\n').map((line,i)=>el('span',line,i?'pace':'suggestion')));
+ }
+ const tips=[['플레어',news.flare],['CME',news.cme],['24시간 전망',forecast.solar?.text],['남은 시간',forecast.space?.text]].filter(([,value])=>value);
+ $('signals').hidden=!tips.length;
+ put('signalNames',tips.map(([key])=>key).join(' · ')+' 풀이');
+ rows($('solarTips'),tips);
  put('signature',sign);put('trait',kind==null?'흑점수가 집계되지 않아 태양주기만 사용했어요.':themes[s]+' '+ways[kind]);
  drawGlyph($('symbol'),{...sig,kp:moment.kp_at_birth??sig.kp});
  rows($('birthData'),[['태양주기','제'+sig.cycle+'주기 '+phaseName[s]],['흑점수',fmt(sig.sn)], [Number.isFinite(moment.kp_at_birth)?'출생 시각 Kp':'하루 최대 Kp',fmt(moment.kp_at_birth??sig.kp)],
@@ -1440,6 +1606,9 @@ $('why').onclick=()=>{
  if(m.utc)copyLine('출생 시각 환산',m.zone_label+' · '+m.utc+' UTC. '+m.time_note);
  const details=el('details');details.append(el('summary','계산 규칙 보기'));
  for(const s of [
+ '생일부터 다음 생일까지를 네 구간으로 나눠 탐색·연습·교류·결실의 순서로 읽어요. 2월 29일은 평년에 2월 28일을 써요. 탄생일을 포함한 3일 평균 흑점수가 앞선 3일보다 5 이상 높으면 한 단계 앞서고 5 이상 낮으면 한 단계 물러나요. 첫 단계와 끝 단계에서 멈춰요.',
+ '각 기준일의 흑점수보다 낮은 날은 1, 같은 날은 0.5로 세어 직전 27일 중 위치를 구해요. 최신 위치에서 탄생일 위치를 뺀 뒤 25%p로 나눠요. 상승·유지·하락을 +1·0·−1로 놓고 두 날의 추세 차이도 절반 더해요.',
+ '플레어 시작·빠른 시도 또는 Kp 하락은 각각 +0.5, 플레어 정리·다듬기·집중 또는 Kp 상승·변수 대비는 각각 −0.5예요. 자료가 없는 항목은 합산에서 빼요. 합계가 양수면 시도, 음수면 정리, 0이면 최신 상승세나 열린 끝소리일 때 시도를 권해요. ±0.5 이내는 균형, ±1.5부터는 도전이나 덜어내기로 읽어요.',
  '흑점수는 각각 직전 27일 중앙값보다 높으면 펼치기, 낮으면 다듬기, 같으면 이어가기, 0이면 여백으로 읽어요. 탄생일의 태양주기 단계에 따라 관찰·시작·연결·마무리를 주제로 삼아요.',
  '탄생일과 오늘의 플레어 최대 X선 세기를 비교해요. 두 배 이상이면 시작, 절반 이하면 다듬기, 그 사이면 건수 차이로 우선순위를 정해요. 한쪽이 비거나 포화된 경우에는 비율을 계산하지 않아요.',
  'CME는 두 날의 등록 여부와 오늘의 건수를 봐요. 기록 속도가 1,000 km/s 이상이면 대안 준비, 오늘 지구 도달 예보가 있으면 일정에 여유를 두는 쪽으로 읽어요. 속도만으로 지구 도달을 판단하지 않아요.',
@@ -1447,9 +1616,11 @@ $('why').onclick=()=>{
  'M등급 기준에 못 미치면 C등급 이상 확률이 50% 이상일 때 작은 시도를 권해요. 그 외에는 같은 영역을 비교할 수 있으면 계획을 유지하고, 비교할 수 없으면 한 걸음만 제안해요.',
  '오늘 남은 시간 중 6시간 이내의 태양풍 예측 평균이 관측보다 50 km/s 이상 빠르면 짧게 나누고, 그만큼 느리면 천천히 마무리해요. 최근 관측이 없으면 예측 평균 380 미만, 380~500 미만, 500 이상으로 나눠요.',
  '같은 시간대의 전자 플럭스 예측 최댓값이 100 pfu 미만이면 흐름 유지, 1,000 pfu 미만이면 중간 휴식, 그 이상이면 한 가지에 집중하는 쪽으로 읽어요. 모든 해석 기준은 재미를 위해 정했어요.',
- '이름 끝에 받침이 있으면 정리, 없으면 제안에 무게를 둬요. 영문 끝은 자음과 모음을 구분해요. Bz가 −2 nT 이하면 상대 의견, +2 nT 이상이면 내 기준, 그 사이면 균형을 중시해요.',
- '이름의 글자와 한글 받침마다 한 박씩, 이름이 없으면 세 박으로 계산해요. 태양풍이 380 km/s 미만이면 한 박에 5분, 500 미만이면 4분, 그 이상이면 3분이에요. X선이 C등급이면 박당 1분, M·X면 2분 줄이고 30분까지만 권해요.',
- 'Kp가 5 이상이면 변수에 대비하고, 그 외에는 출생 시각보다 1 이상 높으면 속도 조절, 1 이상 낮으면 새 시도, 차이가 작으면 협력을 권해요. 출생 시각의 Kp가 없으면 최신 값만 써요.',
+ '이름 첫소리는 ㄱ·ㄷ·ㅂ 계열은 실행, ㅅ·ㅈ·ㅎ 계열은 점검, ㄴ·ㅁ은 공감, ㄹ은 전환, ㅇ은 여유로 읽어요. 주제는 실행이면 연습, 점검이면 결실, 공감이면 교류, 전환·여유면 탐색 쪽으로 한 단계 옮겨요. 끝 글자가 ㅈ·ㅉ·ㅊ 또는 j로 시작하면 결실을 우선해요. 둥근 모음으로 끝나면 제목은 가운데 글자의 첫소리로 읽어요. 이름이 없으면 낮·밤 구간 또는 Kp로 표현을 고르고, 3일 평균 변화량의 차이(±5, ±25 기준)와 플레어를 함께 읽어요.',
+ '한글 모음은 ㅏ·ㅗ 계열과 ㅓ·ㅜ 계열을 세어 말하기와 생각하기의 비중을 정해요. ㅡ·ㅣ 계열은 중립이에요. 영문은 a·o와 e·u를 비교해요. 이름 끝에 받침이 있으면 정리, 없으면 제안에 무게를 둬요. 영문 끝은 자음과 모음을 구분해요. 정리할 때는 끝 글자, 제안할 때는 가운데 글자(짝수면 뒤쪽)의 첫소리로 다음 행동을 정해요. 단, 끝 글자의 첫소리가 ㅈ·ㅉ·ㅊ 또는 j이면 핵심을 짚고, 받침 없이 ㅗ·ㅛ·ㅜ·ㅠ·ㅚ·ㅟ 또는 o·u로 끝나면 한 번 더 살펴요. Bz가 −2 nT 이하면 상대 의견, +2 nT 이상이면 내 기준, 그 사이면 균형을 중시해요.',
+ '이름의 글자와 한글 받침마다 한 박씩, 이름이 없으면 세 박으로 계산해요. 태양풍이 380 km/s 미만이면 한 박에 5분, 500 미만이면 4분, 그 이상이면 3분이에요. X선이 C등급이면 박당 1분, M·X면 2분 줄여요. 두 흑점수 위치가 가까울수록 최대 6분 더해요. CME 도달 예보·고속·여러 건이면 2분, 모델이 점검·여유·짧은 진행·집중·휴식을 권하면 1분을 빼고 1~30분으로 맞춰요.',
+ '탄생일과 최신일 각각 전날 대비 흑점수 증감을 비교해요. 그 차이가 −20 이하, −5 미만, ±5 이내, +20 미만, +20 이상인지에 따라 준비에서 시도로 옮겨 가요. 마무리는 플레어 흐름을 따르고 없으면 Kp를 참고해요. 첫 단계 시간은 최근과 과거 27일간 하루 변동 폭의 평균에 각각 1을 더한 두 값 중 최근 값의 비율로 정하고, 2분 이상일 때만 나눠요.',
+ 'Kp가 5 이상이면 변수에 대비하고, 그 외에는 출생 시각보다 1 이상 높으면 속도 조절, 1 이상 낮으면 새 시도, 차이가 작으면 협력을 권해요. 출생 시각 Kp가 없으면 탄생일 최대와 최신 관측일 현재까지의 최대를 비교해요. 둘 중 하나가 비면 최신 Kp만 써요.',
  '태어난 순간에 낮이나 밤이 지난 비율을 출생지의 오늘에 적용해요. 백야·극야에는 같은 태양시를, 시각을 모르면 남중을 써요. 국적은 대표 도시의 남중 시각을 정할 때만 사용해요. 비워 두면 출생지를 기준으로 합니다.'
  ])details.append(el('p',s));
  content.append(details,el('p','관측 자료를 운세로 해석한 규칙은 재미용이에요. 실제 미래를 예측하지 않습니다.'));
@@ -1521,15 +1692,16 @@ $('save').onclick=()=>{
  const badge=el('canvas');badge.width=badge.height=390;drawGlyph(badge,null,true);g.drawImage(badge,395,235,290,290);
  line(date.replaceAll('-','. ')+'     '+topics[subject],615,33,'#ffca8b');
  line(result.r.title,722,57,'#fff3e1',700);
- let y=827;
+ let y=811;
  function block(s,color){
    g.font='500 36px sans-serif';let row='';
    for(const word of s.split(' ')){
     const next=row?row+' '+word:word;
-    if(g.measureText(next).width>860){line(row,y,36,color);y+=58;row=word}else row=next;
-   }line(row,y,36,color);y+=95;
+    if(g.measureText(next).width>860){line(row,y,36,color);y+=50;row=word}else row=next;
+   }line(row,y,36,color);y+=76;
  }
- block(result.r.body,'#ebebf4');if(result.r.action)block(result.r.action,'#ffd09e');
+ block(result.r.body,'#ebebf4');if(result.r.action)block(result.r.cardAction||result.r.action,'#ffd09e');
+ if(result.r.cardPlan)line(result.r.cardPlan,1152,32,'#80e4d3');
  line('재미로 보는 오늘의 운세    ·    개인 비상업용',1218,25,'#c6c7cf');
  line('WDC-SILSO CC BY-NC 4.0    ·    GFZ CC BY 4.0    ·    NOAA SWPC',1263,22,'#b3b6c6');
  const frame=el('img');frame.alt='오늘의 운세 카드 미리보기';

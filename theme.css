@@ -127,6 +127,14 @@ dd{font-size:1rem;white-space:pre-line;min-width:0}
 .sigHead .accent{font:.77rem var(--mono);letter-spacing:.12em}
 #birthData{border-top:1px solid var(--line);padding-top:14px}
 #birthData dd{text-align:right}
+#signals{border-top:1px solid var(--line)}
+#signalNames{cursor:pointer;padding:14px 0;line-height:1.6}
+#solarTips{margin-top:2px}
+#personal dt:first-child,#personal dd:first-of-type{grid-column:1 / -1}
+#personal dd:first-of-type{margin-top:-6px}
+#personal .suggestion,#personal .pace{display:block;word-break:keep-all;overflow-wrap:anywhere}
+#personal .pace{margin-top:8px;font-size:.9rem;color:var(--aqua)}
+#personal .pace+.pace{margin-top:3px;color:var(--muted)}
 dialog{padding:0;border:1px solid #393c47;color:var(--ink);background:#1a1c25;width:min(570px,94vw);max-height:88vh;max-height:88dvh;border-radius:22px;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 16px 70px #0009}
 dialog::backdrop{background:#04050acf;backdrop-filter:blur(6px)}
 body:has(dialog[open]){overflow:hidden}
